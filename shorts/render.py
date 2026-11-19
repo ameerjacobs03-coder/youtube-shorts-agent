@@ -1,6 +1,6 @@
 """Step 4: build the final 9:16 video with ffmpeg, tuned for retention.
 
-* A new shot every ~1.6-2.6 seconds, each with a slow pan/zoom so the picture never sits still
+* A new shot (video clip or photo) every ~1-2 seconds, each with a slow pan/zoom so the picture never sits still
 * A huge hook line on screen for the first ~2 seconds
 * Big pop-in captions, 1-2 words at a time; the spoken word is yellow, key words are green
 * A thin progress bar along the bottom (people like to see the end coming)
@@ -84,7 +84,7 @@ def _plan_cuts(total: float) -> list[float]:
     """Lengths of each shot: quick at the start, never longer than ~2.6s."""
     cuts, t = [], 0.0
     while t < total - 0.01:
-        length = random.uniform(1.3, 1.9) if t < 4 else random.uniform(1.7, 2.6)
+        length = random.uniform(1.0, 1.5) if t < 4 else random.uniform(1.3, 2.2)
         length = min(length, total - t)
         if total - t - length < 0.8:  # don't leave a tiny last shot
             length = total - t
@@ -105,19 +105,23 @@ def render(clips: list[Path], audio: Path, captions: Path, out: Path) -> float:
     W, H = config.WIDTH, config.HEIGHT
     cuts = _plan_cuts(total)
     n = len(clips)
-    lens = [_duration(c) for c in clips]
+    is_photo = [c.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp") for c in clips]
+    lens = [600.0 if ph else _duration(c) for c, ph in zip(clips, is_photo)]
 
     # which clip and where in it each shot comes from
     shots, used = [], [0.0] * n
     for k, length in enumerate(cuts):
         i = k % n
-        start = used[i] % max(lens[i] - length, 0.1) if lens[i] > length else 0.0
+        start = 0.0 if is_photo[i] else (used[i] % max(lens[i] - length, 0.1) if lens[i] > length else 0.0)
         used[i] += length + 0.5
         shots.append((i, start, length))
 
     cmd = ["ffmpeg", "-y", "-loglevel", "error"]
-    for c in clips:
-        cmd += ["-stream_loop", "-1", "-i", str(c)]
+    for c, ph in zip(clips, is_photo):
+        if ph:
+            cmd += ["-loop", "1", "-framerate", str(config.FPS), "-t", f"{total + 1:.2f}", "-i", str(c)]
+        else:
+            cmd += ["-stream_loop", "-1", "-i", str(c)]
     whoosh = out.parent / "whoosh.wav"
     if config.WHOOSH:
         _whoosh(whoosh)

@@ -2,14 +2,10 @@ name: Post a YouTube Short
 
 on:
   schedule:
-    # Times are UTC. South Africa is UTC+2, so these are 07:00, 10:00, 13:00,
-    # 16:00, 19:00 and 22:00 SAST. Six a day fits the free YouTube API quota.
-    - cron: "0 5 * * *"
+    # Every day at 08:00 UTC = 10:00 South Africa time. One run makes and uploads
+    # VIDEOS_PER_RUN (default 6) different Shorts, rotating facts, gaming, tech and survival.
+    # 6 a day is about the most the free YouTube API quota allows.
     - cron: "0 8 * * *"
-    - cron: "0 11 * * *"
-    - cron: "0 14 * * *"
-    - cron: "0 17 * * *"
-    - cron: "0 20 * * *"
   workflow_dispatch:
     inputs:
       upload:
@@ -17,6 +13,9 @@ on:
         type: choice
         options: ["yes", "no"]
         default: "yes"
+      count:
+        description: "How many Shorts to make"
+        default: "1"
       niche:
         description: "Category for this run only (blank = normal rotation)"
         type: choice
@@ -33,7 +32,7 @@ concurrency:
 jobs:
   post:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 120
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -59,10 +58,12 @@ jobs:
 
       - name: Make and post a Short
         run: |
+          COUNT="${{ github.event.inputs.count }}"
+          COUNT="${COUNT:-${{ vars.VIDEOS_PER_RUN || 6 }}}"
           if [ "${{ github.event.inputs.upload }}" = "no" ]; then
-            python -m shorts.main --no-upload
+            python -m shorts.main --no-upload --count "$COUNT"
           else
-            python -m shorts.main
+            python -m shorts.main --count "$COUNT"
           fi
 
       - name: Keep the test video so you can watch it
@@ -70,7 +71,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: test-short
-          path: output/**/short.mp4
+          path: output/*/short.mp4
 
       - name: Save history
         if: github.event.inputs.upload != 'no'

@@ -1,6 +1,6 @@
 # YouTube Shorts robot (mind-blowing facts)
 
-This robot makes and posts a faceless YouTube Short **6 times a day**, for free on GitHub.
+This robot makes and posts **6 different faceless YouTube Shorts every day at 10:00** (South Africa time), for free on GitHub. Topics rotate between facts, gaming, tech and survival.
 
 Every run it:
 
@@ -16,7 +16,7 @@ Every run it:
 
 | Thing | Cost |
 |---|---|
-| GitHub Actions | Free (public repo) or 2,000 free minutes a month (private repo; one run takes about 3–5 min, so 6 a day fits in roughly 900 min) |
+| GitHub Actions | Free (public repo) or 2,000 free minutes a month (private repo; the daily batch takes about 15–20 min, so roughly 600 min a month) |
 | Pixabay / Pexels clips | Free |
 | AI voice | Free |
 | YouTube API | Free (about 6 uploads a day) |
@@ -30,7 +30,8 @@ All settings are in [`shorts/config.py`](shorts/config.py). The most useful ones
 |---|---|---|
 | `NICHE` | `mix` (rotates categories), or one of `facts`, `gaming`, `tech`, `survival`, `stories`, `motivation`, `tips` | `mix` |
 | `MIX` | Which categories `mix` rotates through | `facts,gaming,tech,survival` |
-| `PRIVACY` | `public`, `unlisted` or `private` | `private` while testing |
+| `PRIVACY` | `public`, `unlisted` or `private` (default is `private` until you switch) | `public` |
+| `VIDEOS_PER_RUN` | How many Shorts the 10:00 run makes (keep 6 or less for the free quota) | `6` |
 
 Posting times are in [`.github/workflows/post-shorts.yml`](.github/workflows/post-shorts.yml) (written in UTC; South Africa is UTC+2).
 

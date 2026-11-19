@@ -36,8 +36,8 @@ def pick_niche(history: dict) -> str:
     return mix[(mix.index(last) + 1) % len(mix)] if last else mix[0]
 
 
-def run(upload_video: bool = True) -> dict:
-    history = load_history()
+def run(upload_video: bool = True, history: dict | None = None) -> dict:
+    history = history if history is not None else load_history()
     niche = pick_niche(history)
     config.NICHE = niche
     if not os.getenv("VOICE"):
@@ -80,14 +80,38 @@ def run(upload_video: bool = True) -> dict:
         print("5/5 Skipped upload (--no-upload).")
 
     history["videos"].append(entry)
-    history["used_clip_ids"] = sorted(used)[-2000:]
-    save_history(history)
+    history["used_clip_ids"] = sorted(used)[-3000:]
+    if upload_video:
+        save_history(history)
     if upload_video:
         shutil.rmtree(work, ignore_errors=True)  # keep the repo small
     return entry
 
 
+def run_batch(count: int, upload_video: bool) -> None:
+    """Make several different Shorts in one go; categories take turns between them."""
+    history = load_history()
+    made, failed = [], 0
+    for n in range(count):
+        print(f"\n===== Short {n + 1} of {count} =====")
+        try:
+            made.append(run(upload_video, history))
+        except Exception as e:  # noqa: BLE001 - one bad video shouldn't stop the rest
+            failed += 1
+            print(f"!! Short {n + 1} failed: {type(e).__name__}: {e}")
+            if "quotaExceeded" in str(e) or "uploadLimitExceeded" in str(e):
+                print("!! YouTube upload limit reached for today, stopping.")
+                break
+    print(f"\nDone: {len(made)} made, {failed} failed.")
+    for e in made:
+        print(f"  [{e['niche']}] {e['title']}" + (f"  https://youtube.com/shorts/{e['youtube_id']}" if e.get("youtube_id") else ""))
+    if not made:
+        raise SystemExit(1)
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("--no-upload", action="store_true", help="make the video but don't post it")
-    run(upload_video=not p.parse_args().no_upload)
+    p.add_argument("--no-upload", action="store_true", help="make the videos but don't post them")
+    p.add_argument("--count", type=int, default=config.VIDEOS_PER_RUN, help="how many Shorts to make")
+    a = p.parse_args()
+    run_batch(a.count, upload_video=not a.no_upload)

@@ -82,7 +82,7 @@ You need Python on your computer. On Windows get it from <https://www.python.org
 3. Wait 3–5 minutes. Open the finished run, scroll to **Artifacts**, download `test-short` and watch your video. 🎉
 4. Happy? Run it again with *Upload* = **yes**. Check YouTube Studio for the new Short.
 
-From now on it posts by itself at **07:00, 10:00, 13:00, 16:00, 19:00 and 22:00** South Africa time. (GitHub can run scheduled jobs a few minutes late; that's normal.)
+From now on it posts **6 different Shorts by itself every day at 10:00** South Africa time (it takes about 15–20 minutes to make them all). (GitHub can run scheduled jobs a few minutes late; that's normal.)
 
 > ⚠️ GitHub pauses scheduled robots in repos with no activity for 60 days. The robot saves its history after every post, which counts as activity, so this shouldn't happen while it's working.
 

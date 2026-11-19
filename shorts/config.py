@@ -86,6 +86,9 @@ VOICE_RATE = os.getenv("VOICE_RATE", "+12%")  # a little faster feels more "Shor
 # ---- Video ----------------------------------------------------------------
 WIDTH, HEIGHT = 1080, 1920  # 9:16 vertical
 FPS = 30
+MAX_CLIPS = int(os.getenv("MAX_CLIPS", "10"))   # background videos per Short
+MAX_PHOTOS = int(os.getenv("MAX_PHOTOS", "6"))  # background photos per Short
+VIDEOS_PER_RUN = int(os.getenv("VIDEOS_PER_RUN", "6"))  # ~6 uploads/day fits the free YouTube quota
 MAX_SECONDS = 58  # hard cap; scripts aim for 25-35s because short Shorts get rewatched
 WHOOSH = os.getenv("WHOOSH", "true").lower() == "true"  # soft whoosh sound on every cut
 

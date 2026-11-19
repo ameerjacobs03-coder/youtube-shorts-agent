@@ -56,6 +56,32 @@ def _pixabay_search(query: str) -> list[dict]:
     return results
 
 
+def _pexels_photos(query: str) -> list[dict]:
+    r = requests.get("https://api.pexels.com/v1/search", timeout=30,
+                     headers={"Authorization": os.environ["PEXELS_API_KEY"]},
+                     params={"query": query, "orientation": "portrait", "per_page": 15})
+    r.raise_for_status()
+    return [{"id": f"pexels-photo:{p['id']}", "link": p["src"]["large2x"],
+             "by": p.get("photographer", "Pexels"), "site": "Pexels"} for p in r.json().get("photos", [])]
+
+
+def _pixabay_photos(query: str) -> list[dict]:
+    r = requests.get("https://pixabay.com/api/", timeout=30, params={
+        "key": os.environ["PIXABAY_API_KEY"], "q": query[:100], "image_type": "photo",
+        "orientation": "vertical", "per_page": 20, "safesearch": "true", "min_height": 1200})
+    r.raise_for_status()
+    return [{"id": f"pixabay-photo:{h['id']}", "link": h.get("largeImageURL") or h["webformatURL"],
+             "by": h.get("user", "Pixabay"), "site": "Pixabay"} for h in r.json().get("hits", [])]
+
+
+def _search_photos(query: str) -> list[dict]:
+    if os.getenv("PEXELS_API_KEY"):
+        return _pexels_photos(query)
+    if os.getenv("PIXABAY_API_KEY"):
+        return _pixabay_photos(query)
+    return []
+
+
 def _search(query: str) -> list[dict]:
     if os.getenv("PEXELS_API_KEY"):
         return _pexels_search(query)
@@ -64,25 +90,59 @@ def _search(query: str) -> list[dict]:
     raise RuntimeError("No clip source: add a PEXELS_API_KEY or PIXABAY_API_KEY secret.")
 
 
+def _download(link: str, path: Path) -> None:
+    with requests.get(link, stream=True, timeout=120) as dl:
+        dl.raise_for_status()
+        with open(path, "wb") as f:
+            for part in dl.iter_content(1 << 20):
+                f.write(part)
+
+
 def download_clips(queries: list[str], folder: Path, used_ids: set[str]) -> tuple[list[Path], list[dict]]:
+    """Up to MAX_CLIPS videos plus MAX_PHOTOS photos, mixed together in script order."""
     hint = config.NICHES[config.NICHE]["footage_hint"].split(", ")
-    paths, credits = [], []
-    for i, query in enumerate(queries + random.sample(hint, k=min(2, len(hint)))):
-        if len(paths) >= 8:
-            break
-        found = [v for v in _search(query) if v["id"] not in used_ids and 4 <= v["duration"] <= 60]
-        if not found:
-            continue
-        clip = random.choice(found[:8])
-        path = folder / f"clip_{i}.mp4"
-        with requests.get(clip["link"], stream=True, timeout=120) as dl:
-            dl.raise_for_status()
-            with open(path, "wb") as f:
-                for part in dl.iter_content(1 << 20):
-                    f.write(part)
-        used_ids.add(clip["id"])
-        paths.append(path)
-        credits.append({"by": clip["by"], "site": clip["site"]})
-    if not paths:
+    terms = queries + random.sample(hint, k=min(3, len(hint)))
+    videos, photos, credits = [], [], []
+    for i, query in enumerate(terms):
+        if len(videos) < config.MAX_CLIPS:
+            try:
+                found = [v for v in _search(query) if v["id"] not in used_ids and 4 <= v["duration"] <= 60]
+            except requests.RequestException as e:
+                print(f"    clip search failed for {query!r}: {e}")
+                found = []
+            for clip in random.sample(found[:10], k=min(2, len(found[:10]))):
+                if len(videos) >= config.MAX_CLIPS:
+                    break
+                path = folder / f"clip_{len(videos)}.mp4"
+                try:
+                    _download(clip["link"], path)
+                except requests.RequestException:
+                    continue
+                used_ids.add(clip["id"])
+                videos.append(path)
+                credits.append({"by": clip["by"], "site": clip["site"]})
+        if len(photos) < config.MAX_PHOTOS:
+            try:
+                found = [p for p in _search_photos(query) if p["id"] not in used_ids]
+            except requests.RequestException:
+                found = []
+            if found:
+                pic = random.choice(found[:10])
+                path = folder / f"photo_{len(photos)}.jpg"
+                try:
+                    _download(pic["link"], path)
+                    used_ids.add(pic["id"])
+                    photos.append(path)
+                    credits.append({"by": pic["by"], "site": pic["site"]})
+                except requests.RequestException:
+                    pass
+    if not videos and not photos:
         raise RuntimeError("No stock clips found for these search terms.")
-    return paths, credits
+    # interleave: mostly video, a photo every 2-3 shots
+    mixed, pi = [], 0
+    for k, v in enumerate(videos):
+        mixed.append(v)
+        if k % 2 == 1 and pi < len(photos):
+            mixed.append(photos[pi]); pi += 1
+    mixed += photos[pi:]
+    return mixed, credits
