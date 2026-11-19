@@ -37,6 +37,7 @@ that post repetitive, mass-produced or misleading content.
 Rules:
 - Open with a hook that creates curiosity in under 3 seconds. No "Hey guys", no intros.
 - One clear idea per video. Short spoken sentences. Plain words. 110-140 words total.
+- Use plain ASCII punctuation only (no curly quotes or special symbols).
 - Facts must be true and checkable. If unsure about a detail, leave it out.
 - Vary structure, angle and tone between videos so the channel never feels like a template.
 - End with a punchy last line or a question that invites a comment. Do not beg for likes.
