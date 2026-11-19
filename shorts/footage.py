@@ -145,4 +145,5 @@ def download_clips(queries: list[str], folder: Path, used_ids: set[str]) -> tupl
         if k % 2 == 1 and pi < len(photos):
             mixed.append(photos[pi]); pi += 1
     mixed += photos[pi:]
+    print(f"    {len(videos)} video clips + {len(photos)} photos")
     return mixed, credits
