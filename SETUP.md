@@ -1,0 +1,116 @@
+# Setup guide (for beginners)
+
+You do this **once**. After that the robot posts by itself. Take it slowly; every step is just clicking and copying.
+
+You will collect **5 secret values** and paste them into GitHub:
+
+| Secret name | Where it comes from |
+|---|---|
+| `ANTHROPIC_API_KEY` | Step 1 (Claude, writes the scripts) |
+| `PEXELS_API_KEY` | Step 2 (free video clips) |
+| `YOUTUBE_CLIENT_ID` | Step 3 and 4 (permission to upload) |
+| `YOUTUBE_CLIENT_SECRET` | Step 3 and 4 |
+| `YOUTUBE_REFRESH_TOKEN` | Step 4 |
+
+> 🔒 Never post these values anywhere, never put them in a file in the repo, and never send them in a chat. They only go into GitHub secrets.
+
+---
+
+## Step 0: Make your YouTube channel
+
+1. Go to <https://www.youtube.com> and sign in with a Google account.
+2. Click your profile picture → **Create a channel**. Pick a name that fits facts, e.g. "Mind Blown Facts".
+3. Go to <https://www.youtube.com/verify> and verify with your phone number. (Without this YouTube limits uploads.)
+
+## Step 1: Claude API key (writes the scripts)
+
+1. Go to <https://platform.claude.com> and create an account.
+2. Open **Billing** and add about US$5–10 of credit.
+3. Open **API Keys** → **Create Key**, name it `shorts`. Copy the key (starts with `sk-ant-`). This is `ANTHROPIC_API_KEY`.
+
+## Step 2: Pexels API key (free clips)
+
+1. Go to <https://www.pexels.com/api/> and click **Get Started** (free account).
+2. Fill in the short form (for "URL" you can use your YouTube channel link).
+3. Copy the key shown. This is `PEXELS_API_KEY`.
+
+## Step 3: Google Cloud project (lets the robot upload)
+
+1. Go to <https://console.cloud.google.com> and sign in with **the same Google account as your channel**.
+2. At the top click the project picker → **New project**, name it `shorts-robot`, **Create**, then make sure it is selected.
+3. Go to <https://console.cloud.google.com/apis/library/youtube.googleapis.com> and click **Enable** (YouTube Data API v3).
+4. Go to **APIs & Services → OAuth consent screen** (sometimes called **Google Auth Platform**) → **Get started**:
+   - App name: `shorts-robot`, support email: your email.
+   - Audience: **External**.
+   - Contact email: your email → **Create**.
+5. Still there, open **Audience** and:
+   - Click **Publish app** → **Confirm** (status becomes "In production").
+     *Why:* while the app is in "Testing", Google expires your permission every 7 days and the robot stops. Publishing fixes that. Google will say the app is unverified; that's fine because only you use it.
+6. Open **Clients** (or **Credentials → Create credentials → OAuth client ID**):
+   - Application type: **Desktop app**, name `shorts-robot` → **Create**.
+   - Click **Download JSON**. Save it as `client_secret.json` somewhere safe (not inside the repo).
+
+## Step 4: Get your YouTube refresh token (on your computer)
+
+You need Python on your computer. On Windows get it from <https://www.python.org/downloads/> (tick **"Add Python to PATH"** while installing).
+
+1. Download this repo: on GitHub click **Code → Download ZIP** and unzip it.
+2. Open a terminal (Windows: search "cmd") inside the unzipped folder and run:
+
+   ```bash
+   pip install google-auth-oauthlib
+   python tools/get_refresh_token.py C:\path\to\client_secret.json
+   ```
+
+3. A browser opens. Pick **your channel's** Google account. If you see "Google hasn't verified this app", click **Advanced → Go to shorts-robot (unsafe)**. It's your own app, so this is safe. Click **Continue / Allow**.
+4. The terminal prints `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` and `YOUTUBE_REFRESH_TOKEN`. Keep that window open for the next step.
+
+## Step 5: Put the secrets in GitHub
+
+1. Open your repo on GitHub → **Settings** → **Secrets and variables** → **Actions**.
+2. Click **New repository secret** five times, one for each name in the table at the top. Names must match exactly.
+3. (Optional) Open the **Variables** tab → **New repository variable**: name `PRIVACY`, value `private`. Your first videos will then be private so you can check them. Delete this variable later to go public.
+
+## Step 6: Test it
+
+1. In your repo click **Actions**. If asked, click **I understand my workflows, go ahead and enable them**.
+2. Click **Post a YouTube Short** → **Run workflow** → set *Upload* to **no** → **Run workflow**.
+3. Wait 3–5 minutes. Open the finished run, scroll to **Artifacts**, download `test-short` and watch your video. 🎉
+4. Happy? Run it again with *Upload* = **yes**. Check YouTube Studio for the new Short.
+
+From now on it posts by itself at **07:00, 10:00, 13:00, 16:00, 19:00 and 22:00** South Africa time. (GitHub can run scheduled jobs a few minutes late; that's normal.)
+
+> ⚠️ GitHub pauses scheduled robots in repos with no activity for 60 days. The robot saves its history after every post, which counts as activity, so this shouldn't happen while it's working.
+
+---
+
+## Making money: what YouTube needs (read this!)
+
+To earn from Shorts you must join the **YouTube Partner Program**: **1,000 subscribers** plus **10 million Shorts views in 90 days** (or 4,000 watch hours on long videos). Ads money from Shorts is low per view, so it's a volume and patience game. Most channels take months.
+
+YouTube **rejects channels with "inauthentic" content**: mass-produced, repetitive, or reused videos. This robot is built to avoid that (a new topic, new script, and different clips every time), but you should also:
+
+- **Watch your videos** every few days. Delete anything wrong or boring.
+- **Check the facts** now and then. Claude is told to only use true facts, but a wrong fact hurts trust.
+- **Add your own touch**: reply to comments, make the occasional video yourself, design a channel banner and logo.
+- **Don't** upload other people's clips, TV, films or music. Pexels clips are licensed; random YouTube or TikTok clips are not.
+- The robot ticks YouTube's **"altered or synthetic content"** box, and the description says the voice is AI. Keep that on; YouTube requires disclosure for realistic AI content.
+
+### Why only 6 a day?
+
+YouTube gives each Google Cloud project **10,000 API "units" per day**, and one upload costs about **1,600 units**, so roughly **6 uploads a day**. Posting more often usually doesn't help anyway: quality and watch time matter more than volume. If you later want more, you can ask Google for a quota increase in the Cloud Console (they review your app).
+
+---
+
+## Something broke?
+
+Open **Actions**, click the red ❌ run and read the last lines.
+
+| Error says | Fix |
+|---|---|
+| `invalid_grant` | Your YouTube permission expired. Make sure the app is **Published** (Step 3.5), then redo Step 4 and update `YOUTUBE_REFRESH_TOKEN`. |
+| `quotaExceeded` | You hit the daily YouTube limit. It resets at midnight Pacific time (09:00/10:00 SA time). |
+| `uploadLimitExceeded` | Verify your channel (Step 0.3) or wait a day. New channels have a lower limit. |
+| `authentication_error` / `credit balance` | Check `ANTHROPIC_API_KEY` and add Claude credit. |
+| `401` from Pexels | Check `PEXELS_API_KEY`. |
+| `KeyError: 'PEXELS_API_KEY'` etc. | A secret is missing or its name is misspelled. |
