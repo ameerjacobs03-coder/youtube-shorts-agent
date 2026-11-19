@@ -68,7 +68,7 @@ def download_clips(queries: list[str], folder: Path, used_ids: set[str]) -> tupl
     hint = config.NICHES[config.NICHE]["footage_hint"].split(", ")
     paths, credits = [], []
     for i, query in enumerate(queries + random.sample(hint, k=min(2, len(hint)))):
-        if len(paths) >= 6:
+        if len(paths) >= 8:
             break
         found = [v for v in _search(query) if v["id"] not in used_ids and 4 <= v["duration"] <= 60]
         if not found:

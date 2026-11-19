@@ -54,12 +54,13 @@ GEMINI_MODELS = [m.strip() for m in os.getenv(
 
 # ---- Voice (edge-tts, free) -----------------------------------------------
 VOICE = os.getenv("VOICE") or NICHES.get(NICHE, NICHES["facts"])["voice"]
-VOICE_RATE = os.getenv("VOICE_RATE", "+8%")  # a little faster feels more "Shorts"
+VOICE_RATE = os.getenv("VOICE_RATE", "+12%")  # a little faster feels more "Shorts"
 
 # ---- Video ----------------------------------------------------------------
 WIDTH, HEIGHT = 1080, 1920  # 9:16 vertical
 FPS = 30
-MAX_SECONDS = 58  # Shorts must be under 60s (up to 3 min allowed now, but short wins)
+MAX_SECONDS = 58  # hard cap; scripts aim for 25-35s because short Shorts get rewatched
+WHOOSH = os.getenv("WHOOSH", "true").lower() == "true"  # soft whoosh sound on every cut
 
 # ---- YouTube --------------------------------------------------------------
 # "public", "unlisted" or "private". Start with "private" to check a few first.

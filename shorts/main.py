@@ -45,7 +45,7 @@ def run(upload_video: bool = True) -> dict:
     clips, credits = download_clips(s["footage_queries"], work, used)
 
     print("4/5 Editing the video...")
-    write_captions(words, work / "captions.ass")
+    write_captions(words, work / "captions.ass", s.get("on_screen_hook", ""), s.get("highlight_words", []))
     seconds = render(clips, work / "voice.mp3", work / "captions.ass", work / "short.mp4")
     print(f"    Done: {work / 'short.mp4'} ({seconds:.1f}s)")
 
