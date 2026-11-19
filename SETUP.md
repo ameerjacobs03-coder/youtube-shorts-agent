@@ -6,7 +6,7 @@ You will collect **5 secret values** and paste them into GitHub:
 
 | Secret name | Where it comes from |
 |---|---|
-| `ANTHROPIC_API_KEY` | Step 1 (Claude, writes the scripts) |
+| `GEMINI_API_KEY` (free) or `ANTHROPIC_API_KEY` | Step 1 (AI that writes the scripts) |
 | `PIXABAY_API_KEY` (or `PEXELS_API_KEY`) | Step 2 (free video clips) |
 | `YOUTUBE_CLIENT_ID` | Step 3 and 4 (permission to upload) |
 | `YOUTUBE_CLIENT_SECRET` | Step 3 and 4 |
@@ -22,11 +22,13 @@ You will collect **5 secret values** and paste them into GitHub:
 2. Click your profile picture → **Create a channel**. Pick a name that fits facts, e.g. "Mind Blown Facts".
 3. Go to <https://www.youtube.com/verify> and verify with your phone number. (Without this YouTube limits uploads.)
 
-## Step 1: Claude API key (writes the scripts)
+## Step 1: Script-writing AI key (free: Google Gemini)
 
-1. Go to <https://platform.claude.com> and create an account.
-2. Open **Billing** and add about US$5–10 of credit.
-3. Open **API Keys** → **Create Key**, name it `shorts`. Copy the key (starts with `sk-ant-`). This is `ANTHROPIC_API_KEY`.
+1. Go to <https://aistudio.google.com/apikey> and sign in with your Google account.
+2. Accept the terms if asked, then click **Create API key** (pick your `shorts-robot` project if it asks).
+3. Copy the key. This is `GEMINI_API_KEY`. The free tier is plenty for 6 scripts a day.
+
+> Prefer Claude? Create a key at <https://platform.claude.com> (needs about US$5 of credit) and save it as `ANTHROPIC_API_KEY`. When that secret exists the robot uses Claude; otherwise it uses Gemini.
 
 ## Step 2: Free video clips key (Pixabay)
 
@@ -93,7 +95,7 @@ To earn from Shorts you must join the **YouTube Partner Program**: **1,000 subsc
 YouTube **rejects channels with "inauthentic" content**: mass-produced, repetitive, or reused videos. This robot is built to avoid that (a new topic, new script, and different clips every time), but you should also:
 
 - **Watch your videos** every few days. Delete anything wrong or boring.
-- **Check the facts** now and then. Claude is told to only use true facts, but a wrong fact hurts trust.
+- **Check the facts** now and then. The AI is told to only use true facts, but a wrong fact hurts trust.
 - **Add your own touch**: reply to comments, make the occasional video yourself, design a channel banner and logo.
 - **Don't** upload other people's clips, TV, films or music. Pixabay and Pexels clips are licensed; random YouTube or TikTok clips are not.
 - The robot ticks YouTube's **"altered or synthetic content"** box, and the description says the voice is AI. Keep that on; YouTube requires disclosure for realistic AI content.
@@ -113,6 +115,8 @@ Open **Actions**, click the red ❌ run and read the last lines.
 | `invalid_grant` | Your YouTube permission expired. Make sure the app is **Published** (Step 3.5), then redo Step 4 and update `YOUTUBE_REFRESH_TOKEN`. |
 | `quotaExceeded` | You hit the daily YouTube limit. It resets at midnight Pacific time (09:00/10:00 SA time). |
 | `uploadLimitExceeded` | Verify your channel (Step 0.3) or wait a day. New channels have a lower limit. |
-| `authentication_error` / `credit balance` | Check `ANTHROPIC_API_KEY` and add Claude credit. |
+| `Gemini error 400/403` | Check `GEMINI_API_KEY`. |
+| `Gemini error 429` | Free daily limit hit; it resets the next day. |
+| `authentication_error` / `credit balance` | Check `ANTHROPIC_API_KEY` and add Claude credit (only if you use Claude). |
 | `401`/`400` from Pixabay or Pexels | Check `PIXABAY_API_KEY` / `PEXELS_API_KEY`. |
 | `KeyError: 'YOUTUBE_REFRESH_TOKEN'`, `No clip source` etc. | A secret is missing or its name is misspelled. |

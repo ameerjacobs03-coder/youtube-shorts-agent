@@ -4,7 +4,7 @@ This robot makes and posts a faceless YouTube Short **6 times a day**, for free 
 
 Every run it:
 
-1. **Writes a new script** with Claude: a surprising true fact, a strong hook, about 45 seconds long. It remembers every topic it has done so it never repeats itself.
+1. **Writes a new script** with AI (Google Gemini's free tier, or Claude if you add a Claude key): a surprising true fact, a strong hook, about 45 seconds long. It remembers every topic it has done so it never repeats itself.
 2. **Records an AI voiceover** with Microsoft's free neural voices (edge-tts).
 3. **Downloads matching background clips** from Pixabay or Pexels (free and licensed for commercial use).
 4. **Edits the video** with ffmpeg: vertical 1080×1920, clips cut to the voice, big captions where the spoken word lights up yellow.
@@ -20,7 +20,7 @@ Every run it:
 | Pixabay / Pexels clips | Free |
 | AI voice | Free |
 | YouTube API | Free (about 6 uploads a day) |
-| Claude API | Roughly US$0.02–0.05 per script, so about US$5–9 a month at 6 a day |
+| Script AI | Free with Gemini. Optional Claude: about US$5–9 a month at 6 a day |
 
 ## Change things
 
@@ -39,6 +39,6 @@ You need Python 3.11+ and ffmpeg.
 
 ```bash
 pip install -r requirements.txt
-export ANTHROPIC_API_KEY=...  PIXABAY_API_KEY=...
+export GEMINI_API_KEY=...  PIXABAY_API_KEY=...
 python -m shorts.main --no-upload     # makes output/<time>/short.mp4 without posting
 ```
