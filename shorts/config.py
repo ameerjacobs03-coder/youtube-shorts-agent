@@ -49,7 +49,8 @@ NICHES = {
 # ---- Script writing (Claude, or Gemini's free tier) ----------------------------------------------
 CLAUDE_MODEL = os.getenv("CLAUDE_MODEL", "claude-opus-5-5")
 # Free alternative, used only when there is no ANTHROPIC_API_KEY
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-flash-latest")
+GEMINI_MODELS = [m.strip() for m in os.getenv(
+    "GEMINI_MODEL", "gemini-flash-latest,gemini-2.5-flash,gemini-flash-lite-latest").split(",") if m.strip()]
 
 # ---- Voice (edge-tts, free) -----------------------------------------------
 VOICE = os.getenv("VOICE") or NICHES.get(NICHE, NICHES["facts"])["voice"]

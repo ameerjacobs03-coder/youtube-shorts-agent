@@ -32,7 +32,7 @@ def run(upload_video: bool = True) -> dict:
     work = config.OUT_DIR / stamp
     work.mkdir(parents=True, exist_ok=True)
 
-    print("1/5 Writing script with Claude...")
+    print("1/5 Writing script with AI...")
     s = write_script([v["topic"] for v in history["videos"]])
     print(f"    Topic: {s['topic']}\n    Title: {s['title']}")
     (work / "script.json").write_text(json.dumps(s, indent=2))

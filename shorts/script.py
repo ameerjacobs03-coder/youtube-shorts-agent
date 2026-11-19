@@ -5,6 +5,7 @@ free tier (GEMINI_API_KEY from https://aistudio.google.com/apikey).
 """
 import json
 import os
+import time
 
 import requests
 
@@ -72,17 +73,35 @@ def _gemini_schema(schema: dict) -> dict:
 
 
 def _ask_gemini(prompt: str) -> dict:
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{config.GEMINI_MODEL}:generateContent"
-    r = requests.post(url, timeout=120, headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]}, json={
+    """Free tier models are sometimes busy (503) or rate limited (429), so we
+    retry with a pause and then try the backup models."""
+    body = {
         "systemInstruction": {"parts": [{"text": SYSTEM}]},
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
         "generationConfig": {"responseMimeType": "application/json",
                              "responseSchema": _gemini_schema(SCHEMA), "temperature": 1.0},
-    })
-    if r.status_code >= 400:
-        raise RuntimeError(f"Gemini error {r.status_code}: {r.text[:500]}")
-    parts = r.json()["candidates"][0]["content"]["parts"]
-    return json.loads("".join(p.get("text", "") for p in parts))
+    }
+    last = ""
+    for model in config.GEMINI_MODELS:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        for attempt in range(3):
+            try:
+                r = requests.post(url, timeout=120, json=body,
+                                  headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]})
+            except requests.RequestException as e:
+                last = str(e)
+                time.sleep(10 * (attempt + 1))
+                continue
+            if r.status_code == 200:
+                parts = r.json()["candidates"][0]["content"]["parts"]
+                print(f"    (script written by {model})")
+                return json.loads("".join(p.get("text", "") for p in parts))
+            last = f"{model} {r.status_code}: {r.text[:300]}"
+            if r.status_code in (429, 500, 503, 504):
+                time.sleep(15 * (attempt + 1))
+                continue
+            break  # e.g. 404 model not found: try the next model
+    raise RuntimeError(f"Gemini error {last}")
 
 
 def write_script(recent_topics: list[str]) -> dict:
