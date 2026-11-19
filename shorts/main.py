@@ -27,10 +27,13 @@ def save_history(history: dict) -> None:
     config.HISTORY_FILE.write_text(json.dumps(history, indent=2) + "\n")
 
 
+MODE = config.NICHE  # remember "mix" before run() changes config.NICHE
+
+
 def pick_niche(history: dict) -> str:
     """Fixed niche, or rotate through config.MIX so categories take turns."""
-    if config.NICHE != "mix":
-        return config.NICHE
+    if MODE != "mix":
+        return MODE
     mix = [n for n in config.MIX if n in config.NICHES] or ["facts"]
     last = next((v.get("niche") for v in reversed(history["videos"]) if v.get("niche") in mix), None)
     return mix[(mix.index(last) + 1) % len(mix)] if last else mix[0]

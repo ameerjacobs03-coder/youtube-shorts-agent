@@ -116,37 +116,41 @@ def render(clips: list[Path], audio: Path, captions: Path, out: Path) -> float:
         used[i] += length + 0.5
         shots.append((i, start, length))
 
-    cmd = ["ffmpeg", "-y", "-loglevel", "error"]
-    for c, ph in zip(clips, is_photo):
-        if ph:
-            cmd += ["-loop", "1", "-framerate", str(config.FPS), "-t", f"{total + 1:.2f}", "-i", str(c)]
-        else:
-            cmd += ["-stream_loop", "-1", "-i", str(c)]
-    whoosh = out.parent / "whoosh.wav"
-    if config.WHOOSH:
-        _whoosh(whoosh)
-        cmd += ["-i", str(whoosh)]
-    cmd += ["-i", str(audio)]
-    audio_idx = n + (1 if config.WHOOSH else 0)
-
-    f = []
-    per_clip: dict[int, list[int]] = {}
-    for k, (i, _, _) in enumerate(shots):
-        per_clip.setdefault(i, []).append(k)
-    for i, ks in per_clip.items():
-        f.append(f"[{i}:v]split={len(ks)}" + "".join(f"[s{k}]" for k in ks))
+    # Pass 1: cut every shot into its own small file. Seeking with -ss before -i
+    # jumps straight to the right moment, so this is fast even for 4K stock clips.
     zw, zh = int(W * 1.18) // 2 * 2, int(H * 1.18) // 2 * 2
+    shot_dir = out.parent / "shots"
+    shot_dir.mkdir(exist_ok=True)
+    listing = []
     for k, (i, start, length) in enumerate(shots):
         d = f"{length:.3f}"
         # alternate pan directions; slow drift = "Ken Burns" feel
         xs = [f"(iw-ow)*t/{d}", f"(iw-ow)*(1-t/{d})", "(iw-ow)/2", "(iw-ow)/2"][k % 4]
         ys = ["(ih-oh)/2", "(ih-oh)/2", f"(ih-oh)*t/{d}", f"(ih-oh)*(1-t/{d})"][k % 4]
-        f.append(f"[s{k}]trim=start={start:.3f}:duration={d},setpts=PTS-STARTPTS,"
-                 f"scale={zw}:{zh}:force_original_aspect_ratio=increase,crop={zw}:{zh},"
-                 f"crop={W}:{H}:x='{xs}':y='{ys}',fps={config.FPS},setsar=1,format=yuv420p[c{k}]")
+        src = (["-loop", "1", "-framerate", str(config.FPS), "-t", d, "-i", str(clips[i])] if is_photo[i]
+               else ["-ss", f"{start:.3f}", "-t", d, "-i", str(clips[i])])
+        shot = shot_dir / f"shot_{k:03d}.mp4"
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *src, "-an", "-vf",
+                        f"scale={zw}:{zh}:force_original_aspect_ratio=increase,crop={zw}:{zh},"
+                        f"crop={W}:{H}:x='{xs}':y='{ys}',fps={config.FPS},setsar=1,format=yuv420p",
+                        "-t", d, "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", str(shot)],
+                       check=True)
+        listing.append(f"file '{shot.resolve()}'")
+    (shot_dir / "list.txt").write_text("\n".join(listing) + "\n")
+
+    # Pass 2: join the shots, add effects, captions, progress bar and sound
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(shot_dir / "list.txt")]
+    whoosh = out.parent / "whoosh.wav"
+    if config.WHOOSH:
+        _whoosh(whoosh)
+        cmd += ["-i", str(whoosh)]
+    cmd += ["-i", str(audio)]
+    n = 1  # index of the whoosh input
+    audio_idx = 2 if config.WHOOSH else 1
+
+    f = []
     subs = str(captions).replace("\\", "/").replace(":", "\\:")
-    f.append("".join(f"[c{k}]" for k in range(len(shots))) + f"concat=n={len(shots)}:v=1:a=0,"
-             "eq=brightness=-0.05:saturation=1.15:contrast=1.05[base]")
+    f.append("[0:v]setpts=PTS-STARTPTS,eq=brightness=-0.05:saturation=1.15:contrast=1.05[base]")
     f.append(f"color=c=0xFFD400:s={W}x14:r={config.FPS}:d={total:.3f}[bar]")
     f.append(f"[base][bar]overlay=x='-w+w*t/{total:.3f}':y=H-14:shortest=1,subtitles='{subs}'[vout]")
 
