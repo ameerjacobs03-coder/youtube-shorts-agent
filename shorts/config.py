@@ -12,8 +12,10 @@ OUT_DIR = ROOT / "output"
 HISTORY_FILE = DATA_DIR / "history.json"
 
 # ---- Channel niche -------------------------------------------------------
-# One of the keys in NICHES below. Change it here or set the NICHE variable.
-NICHE = os.getenv("NICHE", "facts")
+# One of the keys in NICHES below, or "mix" to rotate through MIX (one per run).
+# Change it here or set the NICHE / MIX repo variables.
+NICHE = os.getenv("NICHE", "mix")
+MIX = [n.strip() for n in os.getenv("MIX", "facts,gaming,tech,survival").split(",") if n.strip()]
 
 NICHES = {
     "facts": {
@@ -22,6 +24,31 @@ NICHES = {
         "tags": ["facts", "did you know", "interesting facts", "shorts"],
         "footage_hint": "nature, space, city, science, animals",
         "voice": "en-US-AndrewNeural",
+    },
+    "gaming": {
+        "description": "mind-blowing facts about video games, gaming history, hidden secrets, "
+        "record-breaking players and the Grand Theft Auto series (GTA 6 included). Only state "
+        "facts you are sure of; for GTA 6 avoid rumours, leaks or release dates you can't "
+        "confirm, and prefer verified series history and well-known official details",
+        "tags": ["gaming", "gaming facts", "video games", "gta 6", "shorts"],
+        "footage_hint": "neon city night, car night drive, gaming controller, arcade, gamer screen",
+        "voice": "en-US-AndrewNeural",
+    },
+    "tech": {
+        "description": "mind-blowing technology facts: phones, the internet, AI, space tech, "
+        "inventions and how everyday devices secretly work",
+        "tags": ["tech", "technology", "tech facts", "science", "shorts"],
+        "footage_hint": "circuit board, server room, smartphone, data center, robot",
+        "voice": "en-US-AndrewNeural",
+    },
+    "survival": {
+        "description": "fascinating survival facts and widely accepted safety tips (wilderness, "
+        "weather, animals, the human body under extreme conditions). Never give dangerous or "
+        "unverified advice; phrase tips as 'experts recommend' and mention calling emergency "
+        "services when relevant",
+        "tags": ["survival", "survival tips", "wilderness", "nature facts", "shorts"],
+        "footage_hint": "wilderness, forest, mountains, campfire, desert, storm",
+        "voice": "en-US-GuyNeural",
     },
     "stories": {
         "description": "short original fictional stories with a hook in the first line "
@@ -53,7 +80,7 @@ GEMINI_MODELS = [m.strip() for m in os.getenv(
     "GEMINI_MODEL", "gemini-flash-latest,gemini-2.5-flash,gemini-flash-lite-latest").split(",") if m.strip()]
 
 # ---- Voice (edge-tts, free) -----------------------------------------------
-VOICE = os.getenv("VOICE") or NICHES.get(NICHE, NICHES["facts"])["voice"]
+VOICE = os.getenv("VOICE") or NICHES.get(NICHE, NICHES["facts"])["voice"]  # updated per run by main.py
 VOICE_RATE = os.getenv("VOICE_RATE", "+12%")  # a little faster feels more "Shorts"
 
 # ---- Video ----------------------------------------------------------------

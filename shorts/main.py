@@ -5,6 +5,7 @@
 """
 import argparse
 import json
+import os
 import shutil
 from datetime import datetime, timezone
 
@@ -26,14 +27,28 @@ def save_history(history: dict) -> None:
     config.HISTORY_FILE.write_text(json.dumps(history, indent=2) + "\n")
 
 
+def pick_niche(history: dict) -> str:
+    """Fixed niche, or rotate through config.MIX so categories take turns."""
+    if config.NICHE != "mix":
+        return config.NICHE
+    mix = [n for n in config.MIX if n in config.NICHES] or ["facts"]
+    last = next((v.get("niche") for v in reversed(history["videos"]) if v.get("niche") in mix), None)
+    return mix[(mix.index(last) + 1) % len(mix)] if last else mix[0]
+
+
 def run(upload_video: bool = True) -> dict:
     history = load_history()
+    niche = pick_niche(history)
+    config.NICHE = niche
+    if not os.getenv("VOICE"):
+        config.VOICE = config.NICHES[niche]["voice"]
+    print(f"Category this run: {niche}")
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
     work = config.OUT_DIR / stamp
     work.mkdir(parents=True, exist_ok=True)
 
     print("1/5 Writing script with AI...")
-    s = write_script([v["topic"] for v in history["videos"]])
+    s = write_script([v["topic"] for v in history["videos"] if v.get("niche", niche) == niche])
     print(f"    Topic: {s['topic']}\n    Title: {s['title']}")
     (work / "script.json").write_text(json.dumps(s, indent=2))
 

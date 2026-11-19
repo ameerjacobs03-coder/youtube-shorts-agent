@@ -37,7 +37,7 @@ jobs:
       YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
       YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
       YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
-      NICHE: ${{ vars.NICHE || 'facts' }}
+      NICHE: ${{ vars.NICHE || 'mix' }}   # 'mix' rotates facts, gaming, tech, survival
       PRIVACY: ${{ vars.PRIVACY || 'private' }}  # change to 'public' once you're happy with the videos
     steps:
       - uses: actions/checkout@v4

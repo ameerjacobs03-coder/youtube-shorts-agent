@@ -1,4 +1,4 @@
-# YouTube Shorts robot (surprising facts)
+# YouTube Shorts robot (mind-blowing facts)
 
 This robot makes and posts a faceless YouTube Short **6 times a day**, for free on GitHub.
 
@@ -28,7 +28,8 @@ All settings are in [`shorts/config.py`](shorts/config.py). The most useful ones
 
 | Variable | What it does | Example |
 |---|---|---|
-| `NICHE` | `facts`, `stories`, `motivation` or `tips` | `facts` |
+| `NICHE` | `mix` (rotates categories), or one of `facts`, `gaming`, `tech`, `survival`, `stories`, `motivation`, `tips` | `mix` |
+| `MIX` | Which categories `mix` rotates through | `facts,gaming,tech,survival` |
 | `PRIVACY` | `public`, `unlisted` or `private` | `private` while testing |
 
 Posting times are in [`.github/workflows/post-shorts.yml`](.github/workflows/post-shorts.yml) (written in UTC; South Africa is UTC+2).
