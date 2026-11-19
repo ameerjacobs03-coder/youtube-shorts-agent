@@ -40,8 +40,8 @@ def run(upload_video: bool = True) -> dict:
     print("2/5 Recording AI voiceover...")
     words = make_voiceover(s["script"], work / "voice.mp3")
 
-    print("3/5 Downloading background clips from Pexels...")
-    used = set(history["used_clip_ids"])
+    print("3/5 Downloading background clips...")
+    used = {str(x) for x in history["used_clip_ids"]}
     clips, credits = download_clips(s["footage_queries"], work, used)
 
     print("4/5 Editing the video...")
@@ -49,7 +49,8 @@ def run(upload_video: bool = True) -> dict:
     seconds = render(clips, work / "voice.mp3", work / "captions.ass", work / "short.mp4")
     print(f"    Done: {work / 'short.mp4'} ({seconds:.1f}s)")
 
-    credit_line = "Footage: " + ", ".join(sorted({c["by"] for c in credits})) + " via Pexels"
+    sites = " and ".join(sorted({c["site"] for c in credits}))
+    credit_line = "Footage: " + ", ".join(sorted({str(c["by"]) for c in credits})) + f" via {sites}"
     description = f"{s['description']}\n\n{' '.join(s['hashtags'])} #shorts\n\n{credit_line}\nVoiceover: AI-generated."
     tags = config.NICHES[config.NICHE]["tags"] + [h.lstrip("#") for h in s["hashtags"]]
 

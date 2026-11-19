@@ -6,7 +6,7 @@ Every run it:
 
 1. **Writes a new script** with Claude: a surprising true fact, a strong hook, about 45 seconds long. It remembers every topic it has done so it never repeats itself.
 2. **Records an AI voiceover** with Microsoft's free neural voices (edge-tts).
-3. **Downloads matching background clips** from Pexels (free and licensed for commercial use).
+3. **Downloads matching background clips** from Pixabay or Pexels (free and licensed for commercial use).
 4. **Edits the video** with ffmpeg: vertical 1080×1920, clips cut to the voice, big captions where the spoken word lights up yellow.
 5. **Uploads it** to your channel through the official YouTube API, marked as "altered or synthetic content".
 
@@ -17,7 +17,7 @@ Every run it:
 | Thing | Cost |
 |---|---|
 | GitHub Actions | Free (public repo) or 2,000 free minutes a month (private repo; one run takes about 3–5 min, so 6 a day fits in roughly 900 min) |
-| Pexels clips | Free |
+| Pixabay / Pexels clips | Free |
 | AI voice | Free |
 | YouTube API | Free (about 6 uploads a day) |
 | Claude API | Roughly US$0.02–0.05 per script, so about US$5–9 a month at 6 a day |
@@ -39,6 +39,6 @@ You need Python 3.11+ and ffmpeg.
 
 ```bash
 pip install -r requirements.txt
-export ANTHROPIC_API_KEY=...  PEXELS_API_KEY=...
+export ANTHROPIC_API_KEY=...  PIXABAY_API_KEY=...
 python -m shorts.main --no-upload     # makes output/<time>/short.mp4 without posting
 ```

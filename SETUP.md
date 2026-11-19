@@ -7,7 +7,7 @@ You will collect **5 secret values** and paste them into GitHub:
 | Secret name | Where it comes from |
 |---|---|
 | `ANTHROPIC_API_KEY` | Step 1 (Claude, writes the scripts) |
-| `PEXELS_API_KEY` | Step 2 (free video clips) |
+| `PIXABAY_API_KEY` (or `PEXELS_API_KEY`) | Step 2 (free video clips) |
 | `YOUTUBE_CLIENT_ID` | Step 3 and 4 (permission to upload) |
 | `YOUTUBE_CLIENT_SECRET` | Step 3 and 4 |
 | `YOUTUBE_REFRESH_TOKEN` | Step 4 |
@@ -28,11 +28,13 @@ You will collect **5 secret values** and paste them into GitHub:
 2. Open **Billing** and add about US$5–10 of credit.
 3. Open **API Keys** → **Create Key**, name it `shorts`. Copy the key (starts with `sk-ant-`). This is `ANTHROPIC_API_KEY`.
 
-## Step 2: Pexels API key (free clips)
+## Step 2: Free video clips key (Pixabay)
 
-1. Go to <https://www.pexels.com/api/> and click **Get Started** (free account).
-2. Fill in the short form (for "URL" you can use your YouTube channel link).
-3. Copy the key shown. This is `PEXELS_API_KEY`.
+1. Go to <https://pixabay.com/accounts/register/> and make a free account (confirm your email).
+2. Go to <https://pixabay.com/api/docs/> while signed in. Your key is shown in green near the top, under **Parameters → key**.
+3. Copy it. This is `PIXABAY_API_KEY`.
+
+> Already have a Pexels API key? You can add it as `PEXELS_API_KEY` instead; the robot uses Pexels when that key exists. (Pexels paused new API keys in November 2026.)
 
 ## Step 3: Google Cloud project (lets the robot upload)
 
@@ -93,7 +95,7 @@ YouTube **rejects channels with "inauthentic" content**: mass-produced, repetiti
 - **Watch your videos** every few days. Delete anything wrong or boring.
 - **Check the facts** now and then. Claude is told to only use true facts, but a wrong fact hurts trust.
 - **Add your own touch**: reply to comments, make the occasional video yourself, design a channel banner and logo.
-- **Don't** upload other people's clips, TV, films or music. Pexels clips are licensed; random YouTube or TikTok clips are not.
+- **Don't** upload other people's clips, TV, films or music. Pixabay and Pexels clips are licensed; random YouTube or TikTok clips are not.
 - The robot ticks YouTube's **"altered or synthetic content"** box, and the description says the voice is AI. Keep that on; YouTube requires disclosure for realistic AI content.
 
 ### Why only 6 a day?
@@ -112,5 +114,5 @@ Open **Actions**, click the red ❌ run and read the last lines.
 | `quotaExceeded` | You hit the daily YouTube limit. It resets at midnight Pacific time (09:00/10:00 SA time). |
 | `uploadLimitExceeded` | Verify your channel (Step 0.3) or wait a day. New channels have a lower limit. |
 | `authentication_error` / `credit balance` | Check `ANTHROPIC_API_KEY` and add Claude credit. |
-| `401` from Pexels | Check `PEXELS_API_KEY`. |
-| `KeyError: 'PEXELS_API_KEY'` etc. | A secret is missing or its name is misspelled. |
+| `401`/`400` from Pixabay or Pexels | Check `PIXABAY_API_KEY` / `PEXELS_API_KEY`. |
+| `KeyError: 'YOUTUBE_REFRESH_TOKEN'`, `No clip source` etc. | A secret is missing or its name is misspelled. |
