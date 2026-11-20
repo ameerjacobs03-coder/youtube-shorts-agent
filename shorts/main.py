@@ -94,6 +94,13 @@ def run(upload_video: bool = True, history: dict | None = None) -> dict:
 def run_batch(count: int, upload_video: bool) -> None:
     """Make several different Shorts in one go; categories take turns between them."""
     history = load_history()
+    if upload_video and os.getenv("GITHUB_EVENT_NAME") == "schedule":
+        today = datetime.now(timezone.utc).strftime("%Y%m%d")
+        done = sum(1 for v in history["videos"] if v.get("youtube_id") and v["date"].startswith(today))
+        if done >= count:
+            print(f"Already uploaded {done} Shorts today, nothing to do.")
+            return
+        count -= done
     made, failed = [], 0
     for n in range(count):
         print(f"\n===== Short {n + 1} of {count} =====")

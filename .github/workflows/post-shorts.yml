@@ -2,10 +2,11 @@ name: Post a YouTube Short
 
 on:
   schedule:
-    # Every day at 08:00 UTC = 10:00 South Africa time. One run makes and uploads
+    # Every day at about 09:47-10:00 South Africa time (07:47 UTC). One run makes and uploads
     # VIDEOS_PER_RUN (default 6) different Shorts, rotating facts, gaming, tech and survival.
     # 6 a day is about the most the free YouTube API quota allows.
-    - cron: "0 8 * * *"
+    # (minute 47 of the hour before: GitHub often delays or skips jobs set exactly on the hour)
+    - cron: "47 7 * * *"
   workflow_dispatch:
     inputs:
       upload:
