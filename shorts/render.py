@@ -121,36 +121,55 @@ def render(clips: list[Path], audio: Path, captions: Path, out: Path) -> float:
     zw, zh = int(W * 1.18) // 2 * 2, int(H * 1.18) // 2 * 2
     shot_dir = out.parent / "shots"
     shot_dir.mkdir(exist_ok=True)
-    listing = []
+    shot_files = []
     for k, (i, start, length) in enumerate(shots):
         d = f"{length:.3f}"
+        frames = max(int(round(length * config.FPS)), 1)
         # alternate pan directions; slow drift = "Ken Burns" feel
         xs = [f"(iw-ow)*t/{d}", f"(iw-ow)*(1-t/{d})", "(iw-ow)/2", "(iw-ow)/2"][k % 4]
         ys = ["(ih-oh)/2", "(ih-oh)/2", f"(ih-oh)*t/{d}", f"(ih-oh)*(1-t/{d})"][k % 4]
-        src = (["-loop", "1", "-framerate", str(config.FPS), "-t", d, "-i", str(clips[i])] if is_photo[i]
-               else ["-ss", f"{start:.3f}", "-t", d, "-i", str(clips[i])])
         shot = shot_dir / f"shot_{k:03d}.mp4"
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *src, "-an", "-vf",
-                        f"scale={zw}:{zh}:force_original_aspect_ratio=increase,crop={zw}:{zh},"
-                        f"crop={W}:{H}:x='{xs}':y='{ys}',fps={config.FPS},setsar=1,format=yuv420p",
-                        "-t", d, "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", str(shot)],
-                       check=True)
-        listing.append(f"file '{shot.resolve()}'")
-    (shot_dir / "list.txt").write_text("\n".join(listing) + "\n")
+        if is_photo[i]:
+            # photos get a clear zoom-in so they never look frozen
+            zin = k % 2 == 0
+            z = f"1+0.22*on/{frames}" if zin else f"1.22-0.22*on/{frames}"
+            src = ["-loop", "1", "-i", str(clips[i])]
+            vf = (f"scale={W * 2}:{H * 2}:force_original_aspect_ratio=increase,crop={W * 2}:{H * 2},"
+                  f"zoompan=z='{z}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps={config.FPS}")
+        else:
+            src = ["-ss", f"{start:.3f}", "-i", str(clips[i])]
+            vf = (f"fps={config.FPS},scale={zw}:{zh}:force_original_aspect_ratio=increase,crop={zw}:{zh},"
+                  f"crop={W}:{H}:x='{xs}':y='{ys}'")
+        # tpad makes sure every shot is exactly the planned length even if the source is short
+        vf += f",setsar=1,format=yuv420p,tpad=stop_mode=clone:stop_duration={d}"
+        for attempt in range(2):
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *src, "-an", "-vf", vf,
+                            "-frames:v", str(frames), "-r", str(config.FPS),
+                            "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", str(shot)], check=True)
+            got = _frame_count(shot)
+            if got >= frames - 1 or is_photo[i]:
+                break
+            print(f"    shot {k}: only {got}/{frames} frames from {clips[i].name} at {start:.1f}s, retrying from 0s")
+            src = ["-i", str(clips[i])]
+        shot_files.append(shot)
 
     # Pass 2: join the shots, add effects, captions, progress bar and sound
-    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(shot_dir / "list.txt")]
+    cmd = ["ffmpeg", "-y", "-loglevel", "error"]
+    for sf in shot_files:
+        cmd += ["-i", str(sf)]
+    ns = len(shot_files)
     whoosh = out.parent / "whoosh.wav"
     if config.WHOOSH:
         _whoosh(whoosh)
         cmd += ["-i", str(whoosh)]
     cmd += ["-i", str(audio)]
-    n = 1  # index of the whoosh input
-    audio_idx = 2 if config.WHOOSH else 1
+    n = ns  # index of the whoosh input
+    audio_idx = ns + (1 if config.WHOOSH else 0)
 
     f = []
     subs = str(captions).replace("\\", "/").replace(":", "\\:")
-    f.append("[0:v]setpts=PTS-STARTPTS,eq=brightness=-0.05:saturation=1.15:contrast=1.05[base]")
+    f.append("".join(f"[{k}:v]" for k in range(ns)) + f"concat=n={ns}:v=1:a=0,setpts=N/{config.FPS}/TB,"
+             "eq=brightness=-0.05:saturation=1.15:contrast=1.05[base]")
     f.append(f"color=c=0xFFD400:s={W}x14:r={config.FPS}:d={total:.3f}[bar]")
     f.append(f"[base][bar]overlay=x='-w+w*t/{total:.3f}':y=H-14:shortest=1,subtitles='{subs}'[vout]")
 
@@ -173,4 +192,29 @@ def render(clips: list[Path], audio: Path, captions: Path, out: Path) -> float:
             "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
             "-c:a", "aac", "-b:a", "192k", "-t", f"{total:.3f}", "-movflags", "+faststart", str(out)]
     subprocess.run(cmd, check=True)
+    _check(out, total)
     return total
+
+
+def _frame_count(path: Path) -> int:
+    out = subprocess.run(["ffprobe", "-v", "error", "-count_packets", "-select_streams", "v:0",
+                          "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", str(path)],
+                         capture_output=True, text=True).stdout.strip()
+    return int(out) if out.isdigit() else 0
+
+
+def _check(path: Path, total: float) -> None:
+    """Fail loudly if the picture freezes, instead of uploading a broken Short."""
+    v = float(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                              "stream=duration", "-of", "csv=p=0", str(path)],
+                             capture_output=True, text=True).stdout.strip() or 0)
+    if v < total - 0.5:
+        raise RuntimeError(f"Video track is only {v:.1f}s but the voice is {total:.1f}s")
+    # look at the top strip of the picture (no captions there after the hook) for still frames
+    log = subprocess.run(["ffmpeg", "-hide_banner", "-ss", "2.5", "-i", str(path), "-an", "-vf",
+                          f"crop={config.WIDTH}:300:0:0,freezedetect=n=-55dB:d=2.5", "-f", "null", "-"],
+                         capture_output=True, text=True).stderr
+    freezes = [f"{float(l.split('freeze_start:')[1]) + 2.5:.1f}" for l in log.splitlines() if "freeze_start" in l]
+    if freezes:
+        raise RuntimeError(f"Picture freezes at {', '.join(freezes)}s")
+    print(f"    check: video {v:.1f}s, no freezes")
