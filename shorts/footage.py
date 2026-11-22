@@ -98,6 +98,18 @@ def _download(link: str, path: Path) -> None:
                 f.write(part)
 
 
+def _too_dark(path: Path) -> bool:
+    """Very dark clips/photos read as a black screen after the darkening filter, so skip them.
+    Samples the average brightness (0-255) at a few points in the file."""
+    import subprocess
+    still = path.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp")
+    out = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(path), "-vf",
+                          ("" if still else "fps=1,") + "scale=64:-2,signalstats,metadata=print:key=lavfi.signalstats.YAVG",
+                          "-frames:v", "8", "-f", "null", "-"], capture_output=True, text=True).stderr
+    vals = [float(x.split("=")[1]) for x in out.split() if x.startswith("lavfi.signalstats.YAVG=")]
+    return bool(vals) and min(vals) < 35
+
+
 def download_clips(queries: list[str], folder: Path, used_ids: set[str]) -> tuple[list[Path], list[dict]]:
     """Up to MAX_CLIPS videos plus MAX_PHOTOS photos, mixed together in script order."""
     hint = config.NICHES[config.NICHE]["footage_hint"].split(", ")
@@ -119,6 +131,9 @@ def download_clips(queries: list[str], folder: Path, used_ids: set[str]) -> tupl
                 except requests.RequestException:
                     continue
                 used_ids.add(clip["id"])
+                if _too_dark(path):
+                    path.unlink(missing_ok=True)
+                    continue
                 videos.append(path)
                 credits.append({"by": clip["by"], "site": clip["site"]})
         if len(photos) < config.MAX_PHOTOS:
@@ -132,6 +147,9 @@ def download_clips(queries: list[str], folder: Path, used_ids: set[str]) -> tupl
                 try:
                     _download(pic["link"], path)
                     used_ids.add(pic["id"])
+                    if _too_dark(path):
+                        path.unlink(missing_ok=True)
+                        raise requests.RequestException("too dark")
                     photos.append(path)
                     credits.append({"by": pic["by"], "site": pic["site"]})
                 except requests.RequestException:
