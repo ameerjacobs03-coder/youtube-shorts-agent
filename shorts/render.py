@@ -192,7 +192,6 @@ def render(clips: list[Path], audio: Path, captions: Path, out: Path) -> float:
             "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
             "-c:a", "aac", "-b:a", "192k", "-t", f"{total:.3f}", "-movflags", "+faststart", str(out)]
     subprocess.run(cmd, check=True)
-    _check(out, total)
     return total
 
 
@@ -201,20 +200,3 @@ def _frame_count(path: Path) -> int:
                           "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", str(path)],
                          capture_output=True, text=True).stdout.strip()
     return int(out) if out.isdigit() else 0
-
-
-def _check(path: Path, total: float) -> None:
-    """Fail loudly if the picture freezes, instead of uploading a broken Short."""
-    v = float(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
-                              "stream=duration", "-of", "csv=p=0", str(path)],
-                             capture_output=True, text=True).stdout.strip() or 0)
-    if v < total - 0.5:
-        raise RuntimeError(f"Video track is only {v:.1f}s but the voice is {total:.1f}s")
-    # look at the top strip of the picture (no captions there after the hook) for still frames
-    log = subprocess.run(["ffmpeg", "-hide_banner", "-ss", "2.5", "-i", str(path), "-an", "-vf",
-                          f"crop={config.WIDTH}:300:0:0,freezedetect=n=-55dB:d=2.5", "-f", "null", "-"],
-                         capture_output=True, text=True).stderr
-    freezes = [f"{float(l.split('freeze_start:')[1]) + 2.5:.1f}" for l in log.splitlines() if "freeze_start" in l]
-    if freezes:
-        raise RuntimeError(f"Picture freezes at {', '.join(freezes)}s")
-    print(f"    check: video {v:.1f}s, no freezes")

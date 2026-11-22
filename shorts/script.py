@@ -97,36 +97,41 @@ def _gemini_schema(schema: dict) -> dict:
     return out
 
 
-def _ask_gemini(prompt: str) -> dict:
-    """Free tier models are sometimes busy (503) or rate limited (429), so we
-    retry with a pause and then try the backup models."""
+def gemini_json(system: str, parts: list[dict], schema: dict, temperature: float = 1.0,
+                label: str = "script written") -> dict:
+    """Ask Gemini for JSON matching `schema`. Free tier models are sometimes busy
+    (503) or rate limited (429), so we retry with a pause and then try the backup models."""
     body = {
-        "systemInstruction": {"parts": [{"text": SYSTEM}]},
-        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+        "systemInstruction": {"parts": [{"text": system}]},
+        "contents": [{"role": "user", "parts": parts}],
         "generationConfig": {"responseMimeType": "application/json",
-                             "responseSchema": _gemini_schema(SCHEMA), "temperature": 1.0},
+                             "responseSchema": _gemini_schema(schema), "temperature": temperature},
     }
     last = ""
     for model in config.GEMINI_MODELS:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         for attempt in range(3):
             try:
-                r = requests.post(url, timeout=120, json=body,
+                r = requests.post(url, timeout=300, json=body,
                                   headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]})
             except requests.RequestException as e:
                 last = str(e)
                 time.sleep(10 * (attempt + 1))
                 continue
             if r.status_code == 200:
-                parts = r.json()["candidates"][0]["content"]["parts"]
-                print(f"    (script written by {model})")
-                return json.loads("".join(p.get("text", "") for p in parts))
+                parts_out = r.json()["candidates"][0]["content"]["parts"]
+                print(f"    ({label} by {model})")
+                return json.loads("".join(p.get("text", "") for p in parts_out))
             last = f"{model} {r.status_code}: {r.text[:300]}"
             if r.status_code in (429, 500, 503, 504):
                 time.sleep(15 * (attempt + 1))
                 continue
             break  # e.g. 404 model not found: try the next model
     raise RuntimeError(f"Gemini error {last}")
+
+
+def _ask_gemini(prompt: str) -> dict:
+    return gemini_json(SYSTEM, [{"text": prompt}], SCHEMA)
 
 
 def write_script(recent_topics: list[str]) -> dict:

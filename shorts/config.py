@@ -89,6 +89,10 @@ FPS = 30
 MAX_CLIPS = int(os.getenv("MAX_CLIPS", "10"))   # background videos per Short
 MAX_PHOTOS = int(os.getenv("MAX_PHOTOS", "6"))  # background photos per Short
 VIDEOS_PER_RUN = int(os.getenv("VIDEOS_PER_RUN", "6"))  # ~6 uploads/day fits the free YouTube quota
+# ---- Reviewer (checks every Short before upload) --------------------------
+REVIEW_ATTEMPTS = int(os.getenv("REVIEW_ATTEMPTS", "3"))  # tries per Short before giving up on it
+MIN_HOOK_SCORE = int(os.getenv("MIN_HOOK_SCORE", "6"))
+MIN_RETENTION_SCORE = int(os.getenv("MIN_RETENTION_SCORE", "6"))
 MAX_SECONDS = 58  # hard cap; scripts aim for 25-35s because short Shorts get rewatched
 WHOOSH = os.getenv("WHOOSH", "true").lower() == "true"  # soft whoosh sound on every cut
 
