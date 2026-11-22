@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from . import config
 from .footage import download_clips
 from .render import render, write_captions
+from .review import ReviewFailed, check_voice, review
 from .script import write_script
 from .voice import make_voiceover
 
@@ -39,9 +40,9 @@ def pick_niche(history: dict) -> str:
     return mix[(mix.index(last) + 1) % len(mix)] if last else mix[0]
 
 
-def run(upload_video: bool = True, history: dict | None = None) -> dict:
+def run(upload_video: bool = True, history: dict | None = None, niche: str | None = None) -> dict:
     history = history if history is not None else load_history()
-    niche = pick_niche(history)
+    niche = niche or pick_niche(history)
     config.NICHE = niche
     if not os.getenv("VOICE"):
         config.VOICE = config.NICHES[niche]["voice"]
@@ -50,22 +51,40 @@ def run(upload_video: bool = True, history: dict | None = None) -> dict:
     work = config.OUT_DIR / stamp
     work.mkdir(parents=True, exist_ok=True)
 
-    print("1/5 Writing script with AI...")
+    print("1/6 Writing script with AI...")
     s = write_script([v["topic"] for v in history["videos"] if v.get("niche", niche) == niche])
     print(f"    Topic: {s['topic']}\n    Title: {s['title']}")
     (work / "script.json").write_text(json.dumps(s, indent=2))
 
-    print("2/5 Recording AI voiceover...")
+    print("2/6 Recording AI voiceover...")
     words = make_voiceover(s["script"], work / "voice.mp3")
+    voice_problems = check_voice(work / "voice.mp3", words)
+    if voice_problems:
+        print("    voice problem, recording again: " + "; ".join(voice_problems))
+        words = make_voiceover(s["script"], work / "voice.mp3")
+        voice_problems = check_voice(work / "voice.mp3", words)
+        if voice_problems:
+            history["videos"].append({"date": stamp, "topic": s["topic"], "title": s["title"],
+                                      "niche": niche, "rejected": True})
+            raise ReviewFailed("; ".join(voice_problems))
 
-    print("3/5 Downloading background clips...")
+    print("3/6 Downloading background clips...")
     used = {str(x) for x in history["used_clip_ids"]}
     clips, credits = download_clips(s["footage_queries"], work, used)
 
-    print("4/5 Editing the video...")
+    print("4/6 Editing the video...")
     write_captions(words, work / "captions.ass", s.get("on_screen_hook", ""), s.get("highlight_words", []))
     seconds = render(clips, work / "voice.mp3", work / "captions.ass", work / "short.mp4")
     print(f"    Done: {work / 'short.mp4'} ({seconds:.1f}s)")
+
+    print("5/6 Reviewing the video...")
+    try:
+        review(work / "short.mp4", seconds, s)
+    except ReviewFailed:
+        # remember the topic so the remake picks something new
+        history["videos"].append({"date": stamp, "topic": s["topic"], "title": s["title"],
+                                  "niche": niche, "rejected": True})
+        raise
 
     sites = " and ".join(sorted({c["site"] for c in credits}))
     credit_line = "Footage: " + ", ".join(sorted({str(c["by"]) for c in credits})) + f" via {sites}"
@@ -75,12 +94,12 @@ def run(upload_video: bool = True, history: dict | None = None) -> dict:
     entry = {"date": stamp, "topic": s["topic"], "title": s["title"], "niche": config.NICHE}
     if upload_video:
         from .upload import upload
-        print("5/5 Uploading to YouTube...")
+        print("6/6 Uploading to YouTube...")
         video_id = upload(work / "short.mp4", s["title"], description, tags)
         entry["youtube_id"] = video_id
         print(f"    Live: https://youtube.com/shorts/{video_id}")
     else:
-        print("5/5 Skipped upload (--no-upload).")
+        print("6/6 Skipped upload (--no-upload).")
 
     history["videos"].append(entry)
     history["used_clip_ids"] = sorted(used)[-3000:]
@@ -104,15 +123,28 @@ def run_batch(count: int, upload_video: bool) -> None:
     made, failed = [], 0
     for n in range(count):
         print(f"\n===== Short {n + 1} of {count} =====")
-        try:
-            made.append(run(upload_video, history))
-        except Exception as e:  # noqa: BLE001 - one bad video shouldn't stop the rest
-            failed += 1
-            print(f"!! Short {n + 1} failed: {type(e).__name__}: {e}")
-            if "quotaExceeded" in str(e) or "uploadLimitExceeded" in str(e):
-                print("!! YouTube upload limit reached for today, stopping.")
+        niche = pick_niche(history)
+        for attempt in range(1, config.REVIEW_ATTEMPTS + 1):
+            try:
+                made.append(run(upload_video, history, niche))
                 break
-    print(f"\nDone: {len(made)} made, {failed} failed.")
+            except ReviewFailed:
+                print(f"!! Reviewer rejected attempt {attempt} of {config.REVIEW_ATTEMPTS}, making a new one")
+            except Exception as e:  # noqa: BLE001 - one bad video shouldn't stop the rest
+                print(f"!! Short {n + 1} failed: {type(e).__name__}: {e}")
+                if "quotaExceeded" in str(e) or "uploadLimitExceeded" in str(e):
+                    print("!! YouTube upload limit reached for today, stopping.")
+                    return _summary(made, failed + 1)
+                break
+        else:
+            print(f"!! Skipping Short {n + 1}: no version passed the review")
+        if len(made) < n + 1:
+            failed += 1
+    _summary(made, failed)
+
+
+def _summary(made: list[dict], failed: int) -> None:
+    print(f"\nDone: {len(made)} approved, {failed} not posted.")
     for e in made:
         print(f"  [{e['niche']}] {e['title']}" + (f"  https://youtube.com/shorts/{e['youtube_id']}" if e.get("youtube_id") else ""))
     if not made:

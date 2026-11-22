@@ -50,6 +50,36 @@ NICHES = {
         "footage_hint": "wilderness, forest, mountains, campfire, desert, storm",
         "voice": "en-US-GuyNeural",
     },
+    "history": {
+        "description": "jaw-dropping true history facts: strange events, ancient inventions, "
+        "forgotten empires, odd laws and people who changed the world. Only well documented "
+        "facts; say 'historians believe' when sources disagree",
+        "tags": ["history", "history facts", "ancient history", "did you know", "shorts"],
+        "footage_hint": "ancient ruins, castle, old map, pyramids, museum, old city",
+        "voice": "en-US-ChristopherNeural",
+    },
+    "claude_business": {
+        "description": "interesting, accurate facts about Claude, the AI assistant made by the "
+        "company Anthropic, and how businesses use AI assistants like it. This channel is "
+        "independent, not made by or linked to Anthropic: never imply endorsement, never mention "
+        "prices, never invent numbers, customers, features or dates. Only use facts from this list "
+        "(you can combine and explain them simply): Anthropic was founded in 2021 by former OpenAI "
+        "researchers including siblings Dario and Daniela Amodei; Claude is named after Claude "
+        "Shannon, the father of information theory (widely reported); Claude models come in "
+        "families called Haiku (fast), Sonnet (balanced) and Opus (most capable); Claude was trained "
+        "with a method Anthropic calls Constitutional AI, a written set of principles the model "
+        "learns to follow; Claude can read very long inputs, hundreds of pages in one go, so teams "
+        "use it to summarise contracts, reports and research; businesses use Claude for coding "
+        "(including Claude Code, which works in a developer's terminal), customer support, writing, "
+        "data analysis and document review; companies can reach Claude through Anthropic's API and "
+        "through cloud platforms like Amazon Bedrock and Google Cloud Vertex AI; Anthropic created "
+        "the Model Context Protocol (MCP) in 2024, an open standard for connecting AI to business "
+        "tools and data; Anthropic is set up as a public benefit corporation. Frame each Short as a "
+        "practical idea a business owner can use, plus one surprising fact",
+        "tags": ["ai", "claude ai", "ai for business", "artificial intelligence", "shorts"],
+        "footage_hint": "office team, laptop typing, data center, startup, coding screen, business meeting",
+        "voice": "en-US-AndrewNeural",
+    },
     "stories": {
         "description": "short original fictional stories with a hook in the first line "
         "and a twist ending (clearly fiction, never presented as real events)",
@@ -86,9 +116,13 @@ VOICE_RATE = os.getenv("VOICE_RATE", "+12%")  # a little faster feels more "Shor
 # ---- Video ----------------------------------------------------------------
 WIDTH, HEIGHT = 1080, 1920  # 9:16 vertical
 FPS = 30
-MAX_CLIPS = int(os.getenv("MAX_CLIPS", "10"))   # background videos per Short
-MAX_PHOTOS = int(os.getenv("MAX_PHOTOS", "6"))  # background photos per Short
+MAX_CLIPS = int(os.getenv("MAX_CLIPS", "12"))   # background videos per Short
+MAX_PHOTOS = int(os.getenv("MAX_PHOTOS", "12"))  # background photos per Short
 VIDEOS_PER_RUN = int(os.getenv("VIDEOS_PER_RUN", "6"))  # ~6 uploads/day fits the free YouTube quota
+# ---- Reviewer (checks every Short before upload) --------------------------
+REVIEW_ATTEMPTS = int(os.getenv("REVIEW_ATTEMPTS", "3"))  # tries per Short before giving up on it
+MIN_HOOK_SCORE = int(os.getenv("MIN_HOOK_SCORE", "6"))
+MIN_RETENTION_SCORE = int(os.getenv("MIN_RETENTION_SCORE", "6"))
 MAX_SECONDS = 58  # hard cap; scripts aim for 25-35s because short Shorts get rewatched
 WHOOSH = os.getenv("WHOOSH", "true").lower() == "true"  # soft whoosh sound on every cut
 

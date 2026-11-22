@@ -20,7 +20,13 @@ on:
       niche:
         description: "Category for this run only (blank = normal rotation)"
         type: choice
-        options: ["", "facts", "gaming", "tech", "survival", "stories", "motivation", "tips"]
+        options: ["", "facts", "gaming", "tech", "survival", "history", "claude_business", "stories", "motivation", "tips"]
+        default: ""
+      mix:
+        description: "Categories to rotate this run (blank = normal rotation), e.g. tech,gaming,history"
+        default: ""
+      privacy:
+        description: "public, unlisted or private (blank = the PRIVACY variable, else private)"
         default: ""
 
 permissions:
@@ -44,7 +50,8 @@ jobs:
       YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
       YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
       NICHE: ${{ github.event.inputs.niche || vars.NICHE || 'mix' }}   # 'mix' rotates facts, gaming, tech, survival
-      PRIVACY: ${{ vars.PRIVACY || 'private' }}  # change to 'public' once you're happy with the videos
+      MIX: ${{ github.event.inputs.mix || vars.MIX || 'facts,gaming,tech,survival' }}
+      PRIVACY: ${{ github.event.inputs.privacy || vars.PRIVACY || 'private' }}  # change to 'public' once you're happy with the videos
     steps:
       - uses: actions/checkout@v4
 
@@ -69,17 +76,19 @@ jobs:
           fi
 
       - name: Keep the test video so you can watch it
-        if: github.event.inputs.upload == 'no'
+        if: always() && github.event.inputs.upload == 'no'
         uses: actions/upload-artifact@v4
         with:
           name: test-short
-          path: output/*/short.mp4
+          path: |
+            output/*/short.mp4
+            output/*/review.json
 
       - name: Save history
         if: github.event.inputs.upload != 'no'
         run: |
           git config user.name "shorts-bot"
           git config user.email "shorts-bot@users.noreply.github.com"
-          git add data/history.json
+          git add data/history.json data/reviews.jsonl
           git commit -m "Posted a Short" || exit 0
           git pull --rebase && git push
