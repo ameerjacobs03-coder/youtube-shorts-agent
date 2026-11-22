@@ -38,7 +38,7 @@ SCHEMA = {
         "footage_queries": {
             "type": "array",
             "items": {"type": "string"},
-            "description": "6-8 short, visual stock-footage search terms (1-3 words) matching the script in order",
+            "description": "10-12 short, vivid, colourful stock-footage search terms (1-3 words) matching the script in order; prefer striking, eye-catching visuals",
         },
     },
     "required": ["topic", "title", "on_screen_hook", "hook", "script", "highlight_words",
