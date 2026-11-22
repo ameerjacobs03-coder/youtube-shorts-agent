@@ -15,7 +15,7 @@ HISTORY_FILE = DATA_DIR / "history.json"
 # One of the keys in NICHES below, or "mix" to rotate through MIX (one per run).
 # Change it here or set the NICHE / MIX repo variables.
 NICHE = os.getenv("NICHE", "mix")
-MIX = [n.strip() for n in os.getenv("MIX", "tech,gaming,history,facts,claude_business,survival").split(",") if n.strip()]
+MIX = [n.strip() for n in os.getenv("MIX", "tech,gaming,history,legends,facts,claude_business,survival").split(",") if n.strip()]
 
 NICHES = {
     "facts": {
@@ -61,6 +61,16 @@ NICHES = {
         "facts; say 'historians believe' when sources disagree",
         "tags": ["history", "history facts", "ancient history", "did you know", "shorts"],
         "footage_hint": "ancient ruins, castle, old map, pyramids, museum, old city",
+        "voice": "en-US-ChristopherNeural",
+    },
+    "legends": {
+        "label": "Old legend",
+        "description": "famous old myths and legends from around the world (Atlantis, the Kraken, "
+        "King Arthur, El Dorado, the Trojan Horse, Bigfoot, ghost ships and more) and the real history "
+        "or science behind them. Always say clearly that it is a legend ('legend says', 'according to "
+        "myth'), never present a myth as proven fact, and end with what is actually true or known",
+        "tags": ["legends", "myths", "mythology", "history", "shorts"],
+        "footage_hint": "ancient ruins, stormy sea, foggy forest, old castle, candlelight, ancient statue",
         "voice": "en-US-ChristopherNeural",
     },
     "claude_business": {

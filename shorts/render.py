@@ -177,7 +177,7 @@ def render(clips: list[Path], audio: Path, captions: Path, out: Path) -> float:
     f = []
     subs = str(captions).replace("\\", "/").replace(":", "\\:")
     f.append("".join(f"[{k}:v]" for k in range(ns)) + f"concat=n={ns}:v=1:a=0,setpts=N/{config.FPS}/TB,"
-             "eq=brightness=-0.04:saturation=1.3:contrast=1.08[base]")
+             "eq=brightness=-0.04:saturation=1.3:contrast=1.08,unsharp=5:5:0.6,vignette=PI/5[base]")
     f.append(f"color=c=0xFFD400:s={W}x14:r={config.FPS}:d={total:.3f}[bar]")
     f.append(f"[base][bar]overlay=x='-w+w*t/{total:.3f}':y=H-14:shortest=1,subtitles='{subs}':fontsdir='{FONTS}'[vout]")
 
@@ -190,14 +190,14 @@ def render(clips: list[Path], audio: Path, captions: Path, out: Path) -> float:
             f.append(f"[w{k}]adelay={ms}|{ms}[d{k}]")
         mix = "".join(f"[d{k}]" for k in range(len(times))) + "[wz]"
         f.append(f"{mix}amix=inputs={len(times) + 1}:normalize=0[fx]")
-        f.append(f"[{audio_idx}:a]aformat=channel_layouts=stereo,volume=1.0[vo]")
+        f.append(f"[{audio_idx}:a]aformat=channel_layouts=stereo,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=44100[vo]")
         f.append("[vo][fx]amix=inputs=2:normalize=0:duration=first[aout]")
         amap = "[aout]"
     else:
         amap = f"{audio_idx}:a"
 
     cmd += ["-filter_complex", ";".join(f), "-map", "[vout]", "-map", amap,
-            "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
+            "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-profile:v", "high", "-pix_fmt", "yuv420p",
             "-c:a", "aac", "-b:a", "192k", "-t", f"{total:.3f}", "-movflags", "+faststart", str(out)]
     subprocess.run(cmd, check=True)
     return total
