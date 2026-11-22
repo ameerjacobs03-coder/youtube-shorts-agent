@@ -7,6 +7,7 @@ import argparse
 import json
 import os
 import shutil
+import time
 from datetime import datetime, timezone
 
 from . import config
@@ -135,10 +136,12 @@ def run_batch(count: int, upload_video: bool) -> None:
                 if "quotaExceeded" in str(e) or "uploadLimitExceeded" in str(e):
                     print("!! YouTube upload limit reached for today, stopping.")
                     return _summary(made, failed + 1)
-                break
+                if attempt < config.REVIEW_ATTEMPTS:  # e.g. Gemini busy (503): wait, then try again
+                    print("   waiting 60s and trying again")
+                    time.sleep(60)
         else:
-            print(f"!! Skipping Short {n + 1}: no version passed the review")
-        if len(made) < n + 1:
+            print(f"!! Skipping Short {n + 1}: no version worked")
+        if len(made) < n + 1 - failed:
             failed += 1
     _summary(made, failed)
 
