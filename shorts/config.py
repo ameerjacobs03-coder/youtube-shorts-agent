@@ -15,7 +15,7 @@ HISTORY_FILE = DATA_DIR / "history.json"
 # One of the keys in NICHES below, or "mix" to rotate through MIX (one per run).
 # Change it here or set the NICHE / MIX repo variables.
 NICHE = os.getenv("NICHE", "mix")
-MIX = [n.strip() for n in os.getenv("MIX", "facts,gaming,tech,survival").split(",") if n.strip()]
+MIX = [n.strip() for n in os.getenv("MIX", "tech,gaming,history,facts,claude_business,survival").split(",") if n.strip()]
 
 NICHES = {
     "facts": {
