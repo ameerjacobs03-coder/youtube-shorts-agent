@@ -130,6 +130,7 @@ MAX_PHOTOS = int(os.getenv("MAX_PHOTOS", "12"))  # background photos per Short
 VIDEOS_PER_RUN = int(os.getenv("VIDEOS_PER_RUN", "6"))  # ~6 uploads/day fits the free YouTube quota
 # ---- Reviewer (checks every Short before upload) --------------------------
 REVIEW_ATTEMPTS = int(os.getenv("REVIEW_ATTEMPTS", "3"))  # tries per Short before giving up on it
+EXTRA_SLOTS = int(os.getenv("EXTRA_SLOTS", "4"))  # extra Shorts to try so the daily target is still met
 MIN_HOOK_SCORE = int(os.getenv("MIN_HOOK_SCORE", "6"))
 MIN_RETENTION_SCORE = int(os.getenv("MIN_RETENTION_SCORE", "6"))
 MAX_SECONDS = 58  # hard cap; scripts aim for 25-35s because short Shorts get rewatched

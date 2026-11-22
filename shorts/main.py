@@ -123,8 +123,17 @@ def run_batch(count: int, upload_video: bool) -> None:
             return
         count -= done
     made, failed = [], 0
-    for n in range(count):
-        print(f"\n===== Short {n + 1} of {count} =====")
+    # Keep going until `count` Shorts are posted: a slot that fails (every version rejected,
+    # or an error) gets replaced by an extra slot, up to EXTRA_SLOTS extra tries in total.
+    n, extra = 0, 0
+    while len(made) < count:
+        if n >= count + extra:
+            if extra >= config.EXTRA_SLOTS:
+                print(f"!! Still {count - len(made)} short of the target after {extra} extra tries, stopping.")
+                break
+            extra += 1
+            print(f"\n(extra try {extra} of {config.EXTRA_SLOTS} to reach {count})")
+        print(f"\n===== Short {len(made) + 1} of {count} =====")
         niche = pick_niche(history)
         for attempt in range(1, config.REVIEW_ATTEMPTS + 1):
             try:
@@ -133,7 +142,7 @@ def run_batch(count: int, upload_video: bool) -> None:
             except ReviewFailed:
                 print(f"!! Reviewer rejected attempt {attempt} of {config.REVIEW_ATTEMPTS}, making a new one")
             except Exception as e:  # noqa: BLE001 - one bad video shouldn't stop the rest
-                print(f"!! Short {n + 1} failed: {type(e).__name__}: {e}")
+                print(f"!! Short failed: {type(e).__name__}: {e}")
                 if "quotaExceeded" in str(e) or "uploadLimitExceeded" in str(e):
                     print("!! YouTube upload limit reached for today, stopping.")
                     return _summary(made, failed + 1)
@@ -141,9 +150,11 @@ def run_batch(count: int, upload_video: bool) -> None:
                     print("   waiting 60s and trying again")
                     time.sleep(60)
         else:
-            print(f"!! Skipping Short {n + 1}: no version worked")
-        if len(made) < n + 1 - failed:
+            print("!! No version of this Short worked, trying another topic")
             failed += 1
+            if niche == pick_niche(history):  # nothing was recorded: move the rotation on anyway
+                history["videos"].append({"date": "skip", "topic": "", "title": "", "niche": niche, "rejected": True})
+        n += 1
     _summary(made, failed)
 
 
