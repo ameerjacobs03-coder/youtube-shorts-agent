@@ -21,7 +21,7 @@ on:
       niche:
         description: "Category for this run only (blank = normal rotation)"
         type: choice
-        options: ["", "facts", "gaming", "tech", "survival", "history", "legends", "claude_business", "stories", "motivation", "tips"]
+        options: ["", "facts", "gaming", "tech", "survival", "history", "legends", "space", "ocean", "human_body", "animals", "mysteries", "claude_business", "stories", "motivation", "tips"]
         default: ""
       mix:
         description: "Categories to rotate this run (blank = normal rotation), e.g. tech,gaming,history"
@@ -51,7 +51,7 @@ jobs:
       YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
       YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
       NICHE: ${{ github.event.inputs.niche || vars.NICHE || 'mix' }}   # 'mix' rotates facts, gaming, tech, survival
-      MIX: ${{ github.event.inputs.mix || vars.MIX || 'tech,gaming,history,legends,facts,claude_business,survival' }}
+      MIX: ${{ github.event.inputs.mix || vars.MIX || 'tech,space,gaming,mysteries,history,animals,legends,ocean,facts,human_body,claude_business,survival' }}
       PRIVACY: ${{ github.event.inputs.privacy || vars.PRIVACY || 'public' }}  # public since 2026-11-22 (Ameer: go public, 6 new videos up every day)
     steps:
       - uses: actions/checkout@v4

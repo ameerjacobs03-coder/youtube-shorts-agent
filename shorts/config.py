@@ -15,7 +15,7 @@ HISTORY_FILE = DATA_DIR / "history.json"
 # One of the keys in NICHES below, or "mix" to rotate through MIX (one per run).
 # Change it here or set the NICHE / MIX repo variables.
 NICHE = os.getenv("NICHE", "mix")
-MIX = [n.strip() for n in os.getenv("MIX", "tech,gaming,history,legends,facts,claude_business,survival").split(",") if n.strip()]
+MIX = [n.strip() for n in os.getenv("MIX", "tech,space,gaming,mysteries,history,animals,legends,ocean,facts,human_body,claude_business,survival").split(",") if n.strip()]
 
 NICHES = {
     "facts": {
@@ -71,6 +71,47 @@ NICHES = {
         "myth'), never present a myth as proven fact, and end with what is actually true or known",
         "tags": ["legends", "myths", "mythology", "history", "shorts"],
         "footage_hint": "ancient ruins, stormy sea, foggy forest, old castle, candlelight, ancient statue",
+        "voice": "en-US-ChristopherNeural",
+    },
+    "space": {
+        "label": "Space fact",
+        "description": "mind-bending true facts about space: planets, black holes, stars, astronauts, "
+        "real missions and the scale of the universe. Use numbers from NASA/ESA-level sources only",
+        "tags": ["space", "space facts", "universe", "astronomy", "shorts"],
+        "footage_hint": "galaxy, stars night sky, planet, rocket launch, nebula, moon",
+        "voice": "en-US-AndrewNeural",
+    },
+    "ocean": {
+        "label": "Ocean secret",
+        "description": "creepy and amazing true facts about the ocean and deep sea: strange creatures, "
+        "trenches, shipwrecks, waves and how little we have explored",
+        "tags": ["ocean", "deep sea", "sea creatures", "ocean facts", "shorts"],
+        "footage_hint": "deep ocean, jellyfish, underwater, coral reef, waves, shark",
+        "voice": "en-US-GuyNeural",
+    },
+    "human_body": {
+        "label": "Your body",
+        "description": "surprising true facts about the human body and brain that the viewer can feel "
+        "or test right now. Well-established science only, no medical advice",
+        "tags": ["human body", "body facts", "brain facts", "science", "shorts"],
+        "footage_hint": "human eye closeup, heartbeat, brain, running, dna, skin closeup",
+        "voice": "en-US-AndrewNeural",
+    },
+    "animals": {
+        "label": "Animal fact",
+        "description": "unbelievable true animal facts: superpowers, weird behaviour, records and "
+        "survival tricks. Well documented facts only",
+        "tags": ["animals", "animal facts", "wildlife", "nature", "shorts"],
+        "footage_hint": "wildlife, octopus, owl, lion, chameleon, insects macro",
+        "voice": "en-US-GuyNeural",
+    },
+    "mysteries": {
+        "label": "Unsolved",
+        "description": "real unsolved mysteries and strange events from history and science (lost "
+        "ships, strange signals, unexplained places). State what is known, label theories as "
+        "theories, never claim it was aliens or ghosts, and keep it non-graphic",
+        "tags": ["mystery", "unsolved mysteries", "creepy facts", "history", "shorts"],
+        "footage_hint": "fog, abandoned building, night forest, old photograph, radio telescope, dark sea",
         "voice": "en-US-ChristopherNeural",
     },
     "claude_business": {
