@@ -17,6 +17,8 @@ from . import config
 YELLOW = "&H0000D4FF&"  # ASS colours are BGR
 GREEN = "&H00B0FF3D&"
 WHITE = "&H00FFFFFF&"
+# Anton (SIL Open Font License), bundled so every machine renders the same bold Shorts look
+FONTS = str(Path(__file__).resolve().parent.parent / "assets" / "fonts").replace("\\", "/").replace(":", "\\:")
 
 
 def _duration(path: Path) -> float:
@@ -41,7 +43,7 @@ def _esc(text: str) -> str:
 
 
 def write_captions(words: list[dict], path: Path, hook_text: str = "",
-                   highlight: list[str] | None = None, words_per_line: int = 2) -> None:
+                   highlight: list[str] | None = None, words_per_line: int = 2, label: str = "") -> None:
     keys = {_clean(w) for w in (highlight or [])}
     W, H = config.WIDTH, config.HEIGHT
     header = f"""[Script Info]
@@ -53,8 +55,9 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Cap,DejaVu Sans,108,&H00FFFFFF,&H0000FFFF,&H00000000,&H96000000,-1,0,0,0,100,100,1,0,1,9,5,5,70,70,0,1
-Style: Hook,DejaVu Sans,112,&H00000000,&H0000FFFF,&H0000D4FF,&H0000D4FF,-1,0,0,0,100,100,1,0,3,22,0,8,90,90,330,1
+Style: Cap,Anton,132,&H00FFFFFF,&H0000FFFF,&H00000000,&H96000000,0,0,0,0,100,100,2,0,1,10,6,5,70,70,0,1
+Style: Hook,Anton,140,&H00000000,&H0000FFFF,&H0000D4FF,&H0000D4FF,0,0,0,0,100,100,2,0,3,24,0,8,90,90,330,1
+Style: Label,Anton,64,&H00000000,&H0000FFFF,&H00FFFFFF,&H00FFFFFF,0,0,0,0,100,100,4,0,3,14,0,8,90,90,340,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -65,6 +68,11 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         lines.append(f"Dialogue: 1,{_ass_time(0)},{_ass_time(hook_end)},Hook,,0,0,0,,"
                      "{\\fscx60\\fscy60\\t(0,140,\\fscx108\\fscy108)\\t(140,240,\\fscx100\\fscy100)\\fad(0,180)}"
                      + _esc(hook_text.upper()))
+    if label and words:
+        # small category tag under the top edge after the hook, e.g. "GAMING FACT"
+        start = min(2.4, words[-1]["end"]) if hook_text else 0
+        lines.append(f"Dialogue: 1,{_ass_time(start)},{_ass_time(words[-1]['end'] + 0.5)},Label,,0,0,0,,"
+                     "{\\fad(200,0)}" + _esc(label.upper()))
     pop = "{\\fscx75\\fscy75\\t(0,90,\\fscx108\\fscy108)\\t(90,160,\\fscx100\\fscy100)}"
     for i in range(0, len(words), words_per_line):
         group = words[i:i + words_per_line]
@@ -171,7 +179,7 @@ def render(clips: list[Path], audio: Path, captions: Path, out: Path) -> float:
     f.append("".join(f"[{k}:v]" for k in range(ns)) + f"concat=n={ns}:v=1:a=0,setpts=N/{config.FPS}/TB,"
              "eq=brightness=-0.04:saturation=1.3:contrast=1.08[base]")
     f.append(f"color=c=0xFFD400:s={W}x14:r={config.FPS}:d={total:.3f}[bar]")
-    f.append(f"[base][bar]overlay=x='-w+w*t/{total:.3f}':y=H-14:shortest=1,subtitles='{subs}'[vout]")
+    f.append(f"[base][bar]overlay=x='-w+w*t/{total:.3f}':y=H-14:shortest=1,subtitles='{subs}':fontsdir='{FONTS}'[vout]")
 
     if config.WHOOSH:
         times = [sum(cuts[:k]) for k in range(1, len(cuts))]

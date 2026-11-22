@@ -19,6 +19,7 @@ MIX = [n.strip() for n in os.getenv("MIX", "tech,gaming,history,facts,claude_bus
 
 NICHES = {
     "facts": {
+        "label": "Did you know?",
         "description": "surprising, true 'did you know' facts about science, history, "
         "animals, space, the human body and the world",
         "tags": ["facts", "did you know", "interesting facts", "shorts"],
@@ -26,6 +27,7 @@ NICHES = {
         "voice": "en-US-AndrewNeural",
     },
     "gaming": {
+        "label": "Gaming fact",
         "description": "mind-blowing facts about video games, gaming history, hidden secrets, "
         "record-breaking players and the Grand Theft Auto series (GTA 6 included). Only state "
         "facts you are sure of; for GTA 6 avoid rumours, leaks or release dates you can't "
@@ -35,6 +37,7 @@ NICHES = {
         "voice": "en-US-AndrewNeural",
     },
     "tech": {
+        "label": "Tech fact",
         "description": "mind-blowing technology facts: phones, the internet, AI, space tech, "
         "inventions and how everyday devices secretly work",
         "tags": ["tech", "technology", "tech facts", "science", "shorts"],
@@ -42,6 +45,7 @@ NICHES = {
         "voice": "en-US-AndrewNeural",
     },
     "survival": {
+        "label": "Survival tip",
         "description": "fascinating survival facts and widely accepted safety tips (wilderness, "
         "weather, animals, the human body under extreme conditions). Never give dangerous or "
         "unverified advice; phrase tips as 'experts recommend' and mention calling emergency "
@@ -51,6 +55,7 @@ NICHES = {
         "voice": "en-US-GuyNeural",
     },
     "history": {
+        "label": "History",
         "description": "jaw-dropping true history facts: strange events, ancient inventions, "
         "forgotten empires, odd laws and people who changed the world. Only well documented "
         "facts; say 'historians believe' when sources disagree",
@@ -59,6 +64,7 @@ NICHES = {
         "voice": "en-US-ChristopherNeural",
     },
     "claude_business": {
+        "label": "AI for business",
         "description": "interesting, accurate facts about Claude, the AI assistant made by the "
         "company Anthropic, and how businesses use AI assistants like it. This channel is "
         "independent, not made by or linked to Anthropic: never imply endorsement, never mention "
@@ -81,6 +87,7 @@ NICHES = {
         "voice": "en-US-AndrewNeural",
     },
     "stories": {
+        "label": "Story time",
         "description": "short original fictional stories with a hook in the first line "
         "and a twist ending (clearly fiction, never presented as real events)",
         "tags": ["story", "short story", "plot twist", "shorts"],
@@ -88,6 +95,7 @@ NICHES = {
         "voice": "en-US-ChristopherNeural",
     },
     "motivation": {
+        "label": "Mindset",
         "description": "motivational mini talks with one concrete idea or lesson, "
         "not generic quotes",
         "tags": ["motivation", "self improvement", "discipline", "shorts"],
@@ -95,6 +103,7 @@ NICHES = {
         "voice": "en-US-GuyNeural",
     },
     "tips": {
+        "label": "Quick tip",
         "description": "quick, practical money, habit and productivity tips that a "
         "viewer can use today (general info, not personal financial advice)",
         "tags": ["money tips", "life hacks", "productivity", "shorts"],

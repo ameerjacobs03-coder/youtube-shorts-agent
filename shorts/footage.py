@@ -39,7 +39,8 @@ def _pexels_search(query: str) -> list[dict]:
 # --------------------------------------------------------------- Pixabay ----
 def _pixabay_search(query: str) -> list[dict]:
     r = requests.get("https://pixabay.com/api/videos/", timeout=30, params={
-        "key": os.environ["PIXABAY_API_KEY"], "q": query[:100], "per_page": 30, "safesearch": "true"})
+        "key": os.environ["PIXABAY_API_KEY"], "q": query[:100], "per_page": 30, "safesearch": "true",
+        "order": "popular"})
     r.raise_for_status()
     results = []
     for v in r.json().get("hits", []):
@@ -68,7 +69,8 @@ def _pexels_photos(query: str) -> list[dict]:
 def _pixabay_photos(query: str) -> list[dict]:
     r = requests.get("https://pixabay.com/api/", timeout=30, params={
         "key": os.environ["PIXABAY_API_KEY"], "q": query[:100], "image_type": "photo",
-        "orientation": "vertical", "per_page": 20, "safesearch": "true", "min_height": 1200})
+        "orientation": "vertical", "per_page": 20, "safesearch": "true", "min_height": 1600,
+        "order": "popular"})
     r.raise_for_status()
     return [{"id": f"pixabay-photo:{h['id']}", "link": h.get("largeImageURL") or h["webformatURL"],
              "by": h.get("user", "Pixabay"), "site": "Pixabay"} for h in r.json().get("hits", [])]
@@ -122,7 +124,7 @@ def download_clips(queries: list[str], folder: Path, used_ids: set[str]) -> tupl
             except requests.RequestException as e:
                 print(f"    clip search failed for {query!r}: {e}")
                 found = []
-            for clip in random.sample(found[:10], k=min(2, len(found[:10]))):
+            for clip in random.sample(found[:6], k=min(2, len(found[:6]))):
                 if len(videos) >= config.MAX_CLIPS:
                     break
                 path = folder / f"clip_{len(videos)}.mp4"
@@ -142,7 +144,7 @@ def download_clips(queries: list[str], folder: Path, used_ids: set[str]) -> tupl
             except requests.RequestException:
                 found = []
             if found:
-                pic = random.choice(found[:10])
+                pic = random.choice(found[:5])
                 path = folder / f"photo_{len(photos)}.jpg"
                 try:
                     _download(pic["link"], path)

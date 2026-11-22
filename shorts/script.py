@@ -38,7 +38,7 @@ SCHEMA = {
         "footage_queries": {
             "type": "array",
             "items": {"type": "string"},
-            "description": "10-12 short, vivid, colourful stock-footage search terms (1-3 words) matching the script in order; prefer striking, eye-catching visuals",
+            "description": "10-12 stock photo/video search terms (1-3 words) matching the script in order. Use concrete, photographable things a stock site really has (e.g. 'medieval castle', 'moth closeup', 'server room'), never abstract ideas, names of people, brands or games. Prefer colourful, striking visuals",
         },
     },
     "required": ["topic", "title", "on_screen_hook", "hook", "script", "highlight_words",
