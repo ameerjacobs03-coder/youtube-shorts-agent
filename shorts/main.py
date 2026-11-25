@@ -116,7 +116,14 @@ def run_batch(count: int, upload_video: bool) -> None:
     """Make several different Shorts in one go; categories take turns between them."""
     history = load_history()
     if upload_video and os.getenv("GITHUB_EVENT_NAME") == "schedule":
-        today = datetime.now(timezone.utc).strftime("%Y%m%d")
+        now = datetime.now(timezone.utc)
+        if now.hour >= 12:
+            # GitHub sometimes starts the morning schedule many hours late. Posting in the evening
+            # bunches uploads against tomorrow morning's batch and trips YouTube's rolling upload
+            # limit, so late scheduled runs do nothing (the 07:43 / 11:00 checks cover the morning).
+            print(f"Scheduled run started late ({now:%H:%M} UTC), skipping to keep uploads in the morning.")
+            return
+        today = now.strftime("%Y%m%d")
         done = sum(1 for v in history["videos"] if v.get("youtube_id") and v["date"].startswith(today))
         if done >= count:
             print(f"Already uploaded {done} Shorts today, nothing to do.")
