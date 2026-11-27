@@ -53,7 +53,7 @@ def run(upload_video: bool = True, history: dict | None = None, niche: str | Non
     work.mkdir(parents=True, exist_ok=True)
 
     print("1/6 Writing script with AI...")
-    s = write_script([v["topic"] for v in history["videos"] if v.get("niche", niche) == niche])
+    s = write_script([v["topic"] for v in history["videos"] if v.get("topic")])  # all categories, so no repeats across them
     print(f"    Topic: {s['topic']}\n    Title: {s['title']}")
     (work / "script.json").write_text(json.dumps(s, indent=2))
 
