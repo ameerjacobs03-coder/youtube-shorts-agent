@@ -1,0 +1,18 @@
+{
+  "date": "2026-11-28T23:11:14+00:00",
+  "niche": "spooky_story",
+  "title": "The Thing Outside My Window Part 1",
+  "topic": "The Tilted Man Part 1",
+  "passed": true,
+  "reasons": [],
+  "ai": {
+    "glitches": [],
+    "audio_issues": [],
+    "footage_matches": true,
+    "hook_score": 9,
+    "retention_score": 9,
+    "factual_issues": [],
+    "safety_issues": [],
+    "summary": "An engaging and suspenseful spooky story with consistent AI visuals, great pacing, and a strong hook."
+  }
+}
