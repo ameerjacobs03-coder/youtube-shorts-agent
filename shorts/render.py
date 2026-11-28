@@ -108,10 +108,26 @@ def _whoosh(path: Path) -> None:
                     str(path)], check=True)
 
 
-def render(clips: list[Path], audio: Path, captions: Path, out: Path) -> float:
+def _drone(path: Path, seconds: float) -> None:
+    """Low creepy hum for stories, made by ffmpeg (no copyright issue)."""
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error",
+                    "-f", "lavfi", "-i", f"sine=f=55:d={seconds:.2f}",
+                    "-f", "lavfi", "-i", f"sine=f=82.5:d={seconds:.2f}",
+                    "-f", "lavfi", "-i", f"anoisesrc=d={seconds:.2f}:c=brown:a=0.5",
+                    "-filter_complex",
+                    "[0][1][2]amix=inputs=3:normalize=0,lowpass=f=400,tremolo=f=0.25:d=0.6,"
+                    f"afade=t=in:d=1.5,afade=t=out:st={max(seconds - 1.5, 0):.2f}:d=1.5,volume=0.22",
+                    "-ac", "2", str(path)], check=True)
+
+
+def render(clips: list[Path], audio: Path, captions: Path, out: Path, story: bool = False) -> float:
     total = min(_duration(audio) + 0.3, config.MAX_SECONDS)
     W, H = config.WIDTH, config.HEIGHT
-    cuts = _plan_cuts(total)
+    if story:
+        # one AI scene per beat, in order, each held long enough to read the moment
+        cuts = [total / len(clips)] * len(clips)
+    else:
+        cuts = _plan_cuts(total)
     n = len(clips)
     is_photo = [c.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp") for c in clips]
     lens = [600.0 if ph else _duration(c) for c, ph in zip(clips, is_photo)]
@@ -140,10 +156,13 @@ def render(clips: list[Path], audio: Path, captions: Path, out: Path) -> float:
         if is_photo[i]:
             # photos get a clear zoom-in so they never look frozen
             zin = k % 2 == 0
-            z = f"1+0.32*on/{frames}" if zin else f"1.32-0.32*on/{frames}"
+            amt = 0.18 if story else 0.32
+            z = f"1+{amt}*on/{frames}" if zin else f"{1 + amt}-{amt}*on/{frames}"
+            # stories: slow push-in alternating with a sideways drift, like a camera creeping through the scene
+            px = f"(iw-iw/zoom)*on/{frames}" if story and k % 4 == 1 else "iw/2-(iw/zoom/2)"
             src = ["-loop", "1", "-i", str(clips[i])]
             vf = (f"scale={W * 2}:{H * 2}:force_original_aspect_ratio=increase,crop={W * 2}:{H * 2},"
-                  f"zoompan=z='{z}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps={config.FPS}")
+                  f"zoompan=z='{z}':x='{px}':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps={config.FPS}")
         else:
             src = ["-ss", f"{start:.3f}", "-i", str(clips[i])]
             vf = (f"fps={config.FPS},scale={zw}:{zh}:force_original_aspect_ratio=increase,crop={zw}:{zh},"
@@ -167,21 +186,33 @@ def render(clips: list[Path], audio: Path, captions: Path, out: Path) -> float:
         cmd += ["-i", str(sf)]
     ns = len(shot_files)
     whoosh = out.parent / "whoosh.wav"
-    if config.WHOOSH:
+    use_fx = config.WHOOSH or story
+    if story:
+        _drone(whoosh, total)
+        cmd += ["-i", str(whoosh)]
+    elif config.WHOOSH:
         _whoosh(whoosh)
         cmd += ["-i", str(whoosh)]
     cmd += ["-i", str(audio)]
     n = ns  # index of the whoosh input
-    audio_idx = ns + (1 if config.WHOOSH else 0)
+    audio_idx = ns + (1 if use_fx else 0)
 
     f = []
     subs = str(captions).replace("\\", "/").replace(":", "\\:")
     f.append("".join(f"[{k}:v]" for k in range(ns)) + f"concat=n={ns}:v=1:a=0,setpts=N/{config.FPS}/TB,"
              "eq=brightness=-0.04:saturation=1.3:contrast=1.08,unsharp=5:5:0.6,vignette=PI/5[base]")
+    if story:  # colder, moodier grade
+        f[-1] = f[-1].replace("eq=brightness=-0.04:saturation=1.3:contrast=1.08",
+                              "eq=brightness=-0.03:saturation=1.15:contrast=1.12,colorbalance=bs=0.08:bh=-0.04")
     f.append(f"color=c=0xFFD400:s={W}x14:r={config.FPS}:d={total:.3f}[bar]")
     f.append(f"[base][bar]overlay=x='-w+w*t/{total:.3f}':y=H-14:shortest=1,subtitles='{subs}':fontsdir='{FONTS}'[vout]")
 
-    if config.WHOOSH:
+    if story:
+        f.append(f"[{n}:a]anull[fx]")
+        f.append(f"[{audio_idx}:a]aformat=channel_layouts=stereo,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=44100[vo]")
+        f.append("[vo][fx]amix=inputs=2:normalize=0:duration=first[aout]")
+        amap = "[aout]"
+    elif config.WHOOSH:
         times = [sum(cuts[:k]) for k in range(1, len(cuts))]
         f.append(f"[{n}:a]asplit={len(times) + 1}" + "".join(f"[w{k}]" for k in range(len(times) + 1)))
         f.append(f"[w{len(times)}]anull,volume=0[wz]")

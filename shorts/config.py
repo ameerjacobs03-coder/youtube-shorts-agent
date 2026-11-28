@@ -145,6 +145,14 @@ NICHES = {
         "footage_hint": "moody, rain, night city, forest, road",
         "voice": "en-US-ChristopherNeural",
     },
+    "spooky_story": {
+        "label": "Scary story",
+        "description": "a numbered spooky story series told over AI-made blocky low-poly 3D scenes (fiction)",
+        "tags": ["scary story", "horror story", "creepy", "story time", "shorts"],
+        "footage_hint": "",
+        "voice": "en-US-ChristopherNeural",
+        "story": True,
+    },
     "motivation": {
         "label": "Mindset",
         "description": "motivational mini talks with one concrete idea or lesson, "

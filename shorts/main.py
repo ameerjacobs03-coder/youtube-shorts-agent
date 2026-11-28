@@ -52,8 +52,14 @@ def run(upload_video: bool = True, history: dict | None = None, niche: str | Non
     work = config.OUT_DIR / stamp
     work.mkdir(parents=True, exist_ok=True)
 
+    story = config.NICHES[niche].get("story", False)
     print("1/6 Writing script with AI...")
-    s = write_script([v["topic"] for v in history["videos"] if v.get("topic")])  # all categories, so no repeats across them
+    if story:
+        from . import story as series
+        series_state = series.load_series()
+        s = series.write_part(series_state)
+    else:
+        s = write_script([v["topic"] for v in history["videos"] if v.get("topic")])  # all categories, so no repeats across them
     print(f"    Topic: {s['topic']}\n    Title: {s['title']}")
     (work / "script.json").write_text(json.dumps(s, indent=2))
 
@@ -69,14 +75,20 @@ def run(upload_video: bool = True, history: dict | None = None, niche: str | Non
                                       "niche": niche, "rejected": True})
             raise ReviewFailed("; ".join(voice_problems))
 
-    print("3/6 Downloading background clips...")
     used = {str(x) for x in history["used_clip_ids"]}
-    clips, credits = download_clips(s["footage_queries"], work, used)
+    if story:
+        print("3/6 Making AI scene pictures...")
+        clips, credits = series.make_scenes(s, work / "scenes"), [{"site": "AI", "by": "AI-generated scenes"}]
+        label = f"{s['series_name']} - Part {s['part']}"
+    else:
+        print("3/6 Downloading background clips...")
+        clips, credits = download_clips(s["footage_queries"], work, used)
+        label = config.NICHES[niche].get("label", "")
 
     print("4/6 Editing the video...")
     write_captions(words, work / "captions.ass", s.get("on_screen_hook", ""), s.get("highlight_words", []),
-                   label=config.NICHES[niche].get("label", ""))
-    seconds = render(clips, work / "voice.mp3", work / "captions.ass", work / "short.mp4")
+                   label=label, words_per_line=1 if story else 2)
+    seconds = render(clips, work / "voice.mp3", work / "captions.ass", work / "short.mp4", story=story)
     print(f"    Done: {work / 'short.mp4'} ({seconds:.1f}s)")
 
     print("5/6 Reviewing the video...")
@@ -90,6 +102,8 @@ def run(upload_video: bool = True, history: dict | None = None, niche: str | Non
 
     sites = " and ".join(sorted({c["site"] for c in credits}))
     credit_line = "Footage: " + ", ".join(sorted({str(c["by"]) for c in credits})) + f" via {sites}"
+    if story:
+        credit_line = "A fictional story. Scenes: AI-generated."
     description = f"{s['description']}\n\n{' '.join(s['hashtags'])} #shorts\n\n{credit_line}\nVoiceover: AI-generated."
     tags = config.NICHES[config.NICHE]["tags"] + [h.lstrip("#") for h in s["hashtags"]]
 
@@ -103,6 +117,12 @@ def run(upload_video: bool = True, history: dict | None = None, niche: str | Non
     else:
         print("6/6 Skipped upload (--no-upload).")
 
+    if story:
+        entry["series"] = s["series_name"]
+        entry["part"] = s["part"]
+        if upload_video:
+            series.record_part(series_state, s, entry.get("youtube_id"))
+            series.save_series(series_state)
     history["videos"].append(entry)
     history["used_clip_ids"] = sorted(used)[-3000:]
     if upload_video:

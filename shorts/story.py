@@ -1,0 +1,184 @@
+"""Spooky story series: numbered parts with cliffhangers, told over AI-made low-poly 3D scenes.
+
+* data/series.json remembers the current series (name, premise, how the characters look,
+  a summary of each part) so every part continues the same story.
+* About 5 parts per series: the last one is a finale, then a brand-new series starts.
+* Scenes are made by free image AI: Gemini's image model (same GEMINI_API_KEY) first,
+  then Pollinations (free, no key), and dark Pixabay photos as a last resort.
+  The style is generic blocky / low-poly 3D: no game names, logos, UI or real game assets.
+"""
+import base64
+import json
+import os
+import random
+import time
+import urllib.parse
+from pathlib import Path
+
+import requests
+
+from . import config
+from .script import gemini_json
+
+SERIES_FILE = config.DATA_DIR / "series.json"
+PARTS_PER_SERIES = int(os.getenv("STORY_PARTS", "5"))
+STYLE = ("low-poly blocky 3D render, chunky toy-like characters with simple blocky bodies, "
+         "night, eerie cinematic lighting, fog, moonlight, saturated blue and orange tones, "
+         "vertical 9:16 composition, highly detailed, no text, no logos, no user interface, no watermark")
+
+SCHEMA = {
+    "type": "object",
+    "properties": {
+        "series_name": {"type": "string", "description": "Series name, 2-4 words, creepy and catchy (keep it exactly the same for every part)"},
+        "premise": {"type": "string", "description": "One-paragraph premise of the whole series (keep it, refine only if new)"},
+        "characters_look": {"type": "string", "description": "How the main characters and the creature look, in blocky low-poly terms, so every scene draws them the same"},
+        "topic": {"type": "string", "description": "Short label: series name + part number"},
+        "title": {"type": "string", "description": "YouTube title under 60 characters, ending with ' Part N' (e.g. 'The Tall Neighbor Part 2')"},
+        "on_screen_hook": {"type": "string", "description": "2-5 creepy words shown huge at the start, ALL CAPS"},
+        "hook": {"type": "string", "description": "First spoken sentence, 4-10 words, instant suspense"},
+        "script": {"type": "string", "description": "Full voiceover starting with the hook, 105-125 words, first person, ends on a cliffhanger (or the twist ending in the finale)"},
+        "highlight_words": {"type": "array", "items": {"type": "string"}, "description": "6-12 single scary key words from the script"},
+        "scene_prompts": {"type": "array", "items": {"type": "string"},
+                          "description": "10-12 image prompts, one per beat of the script in order. Each describes one concrete scene (place, who is in it, camera angle, light), e.g. 'empty suburban street at night, one porch light flickering, tall faceless figure under a streetlamp far away, low angle'. No text, brands or game names"},
+        "part_summary": {"type": "string", "description": "2 sentences: what happened in this part, for writing the next part"},
+        "description": {"type": "string", "description": "1-2 sentence YouTube description, says it is a fictional story, ends with a question"},
+        "hashtags": {"type": "array", "items": {"type": "string"}},
+    },
+    "required": ["series_name", "premise", "characters_look", "topic", "title", "on_screen_hook", "hook",
+                 "script", "highlight_words", "scene_prompts", "part_summary", "description", "hashtags"],
+}
+
+SYSTEM = """You write a spooky story SERIES for a faceless YouTube Shorts channel. Each Short is \
+one numbered part (45-50 seconds spoken). Viewers must feel they HAVE to watch the next part.
+
+Setting: a quiet blocky toy-like suburban town: houses with porches, a school, a classroom, \
+a park, a forest edge, a corner shop. Recurring creature or mystery (e.g. a very tall faceless \
+figure, a neighbour who is not what they seem, a door that should not be there). Original \
+characters only. Never mention any video game, brand or platform.
+
+Rules for every part:
+1. HOOK: the first sentence drops the viewer straight into danger or a mystery. In part 2+ \
+open with a 1-line recap that is itself scary ("Last night, the tall man knocked twice.").
+2. Short spoken sentences, 4-12 words. First person, present or past tense, vivid sounds and details.
+3. Build tension beat by beat. One new creepy detail every 2-3 sentences.
+4. END ON A CLIFFHANGER: the last line is a shock that is not resolved ("Then the knocking \
+came from inside my closet."). In the finale, end with a twist that closes the story.
+5. Creepy, not gory: no blood, violence details or self-harm. Safe for teens.
+6. Plain ASCII, no stage directions, emojis or hashtags in the script (it is read aloud). \
+Never say "follow", "like", "subscribe" or "part 2 coming"."""
+
+
+def load_series() -> dict:
+    if SERIES_FILE.exists():
+        return json.loads(SERIES_FILE.read_text())
+    return {"current": None, "finished": []}
+
+
+def save_series(state: dict) -> None:
+    config.DATA_DIR.mkdir(exist_ok=True)
+    SERIES_FILE.write_text(json.dumps(state, indent=2) + "\n")
+
+
+def write_part(state: dict) -> dict:
+    cur = state.get("current")
+    part = len(cur["parts"]) + 1 if cur else 1
+    finale = part >= PARTS_PER_SERIES
+    if cur:
+        so_far = "\n".join(f"Part {i + 1}: {p}" for i, p in enumerate(cur["parts"]))
+        prompt = (f"Series: {cur['name']}\nPremise: {cur['premise']}\nCharacters look: {cur['characters_look']}\n"
+                  f"Story so far:\n{so_far}\n\nWrite Part {part} of {PARTS_PER_SERIES}."
+                  + (" This is the FINALE: end with a satisfying, shocking twist." if finale else
+                     " End on a cliffhanger that makes Part %d a must-watch." % (part + 1)))
+    else:
+        old = ", ".join(s["name"] for s in state.get("finished", [])[-20:]) or "(none)"
+        prompt = (f"Start a NEW series (not like these earlier ones: {old}). Invent the series name, "
+                  f"premise and how the characters look, then write Part 1 of {PARTS_PER_SERIES}, "
+                  "ending on a cliffhanger.")
+    data = gemini_json(SYSTEM, [{"text": prompt}], SCHEMA, label="story part written")
+    if cur:  # keep the series consistent even if the model drifts
+        data["series_name"], data["characters_look"] = cur["name"], cur["characters_look"]
+    data["part"], data["finale"] = part, finale
+    tag = f"Part {part}"
+    if tag.lower() not in data["title"].lower():
+        data["title"] = f"{data['title'][:50]} {tag}"
+    data["hashtags"] = [h if h.startswith("#") else f"#{h}" for h in data["hashtags"]][:5]
+    # the generic footage pipeline expects these
+    data["footage_queries"] = ["haunted house night", "dark forest", "foggy street night"]
+    return data
+
+
+def record_part(state: dict, s: dict, video_id: str | None) -> None:
+    """Call after a part is posted."""
+    cur = state.get("current")
+    if not cur or s["part"] == 1:
+        cur = {"name": s["series_name"], "premise": s["premise"], "characters_look": s["characters_look"],
+               "parts": [], "videos": []}
+    cur["parts"].append(s["part_summary"])
+    cur["videos"].append(video_id)
+    if s["finale"]:
+        state.setdefault("finished", []).append({"name": cur["name"], "videos": cur["videos"]})
+        state["current"] = None
+    else:
+        state["current"] = cur
+
+
+# ---- scene pictures -------------------------------------------------------------------------
+
+def _gemini_image(prompt: str, path: Path) -> bool:
+    if not os.getenv("GEMINI_API_KEY"):
+        return False
+    for model in [m.strip() for m in os.getenv(
+            "GEMINI_IMAGE_MODEL", "gemini-2.5-flash-image,gemini-2.0-flash-preview-image-generation").split(",")]:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        body = {"contents": [{"parts": [{"text": f"Generate a vertical 9:16 image. {prompt}"}]}],
+                "generationConfig": {"responseModalities": ["TEXT", "IMAGE"]}}
+        try:
+            r = requests.post(url, json=body, timeout=120, headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]})
+        except requests.RequestException:
+            continue
+        if r.status_code != 200:
+            print(f"      gemini image {model}: {r.status_code}")
+            continue
+        for p in r.json().get("candidates", [{}])[0].get("content", {}).get("parts", []):
+            if "inlineData" in p:
+                path.write_bytes(base64.b64decode(p["inlineData"]["data"]))
+                return True
+    return False
+
+
+def _pollinations(prompt: str, path: Path, seed: int) -> bool:
+    url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(prompt) +
+           f"?width=1080&height=1920&seed={seed}&nologo=true&model=flux")
+    for attempt in range(3):
+        try:
+            r = requests.get(url, timeout=180)
+            if r.status_code == 200 and r.headers.get("content-type", "").startswith("image") and len(r.content) > 20000:
+                path.write_bytes(r.content)
+                return True
+            print(f"      pollinations {r.status_code}")
+        except requests.RequestException as e:
+            print(f"      pollinations error: {type(e).__name__}")
+        time.sleep(8 * (attempt + 1))
+    return False
+
+
+def make_scenes(s: dict, folder: Path) -> list[Path]:
+    folder.mkdir(parents=True, exist_ok=True)
+    seed = random.randint(1, 10**6)
+    use_gemini = True
+    scenes = []
+    for k, scene in enumerate(s["scene_prompts"][:12]):
+        prompt = f"{scene}. Characters: {s['characters_look']}. Style: {STYLE}"
+        path = folder / f"scene_{k:02d}.png"
+        ok = use_gemini and _gemini_image(prompt, path)
+        if not ok:
+            use_gemini = False  # free image quota is gone (or not on this key): stop asking
+            ok = _pollinations(prompt, path, seed + k)
+        if ok:
+            scenes.append(path)
+            print(f"    scene {k + 1}: ok")
+        else:
+            print(f"    scene {k + 1}: no picture")
+    if len(scenes) < 6:
+        raise RuntimeError(f"only {len(scenes)} scene pictures could be made")
+    return scenes
