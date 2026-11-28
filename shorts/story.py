@@ -22,7 +22,8 @@ from .script import gemini_json
 
 SERIES_FILE = config.DATA_DIR / "series.json"
 PARTS_PER_SERIES = int(os.getenv("STORY_PARTS", "5"))
-STYLE = ("low-poly blocky 3D render, chunky toy-like characters with simple blocky bodies, "
+STYLE = ("stylized low-poly blocky 3D game-engine render, NOT realistic, NOT a photo, every person is a chunky "
+         "toy-like character with a cube-shaped head and simple blocky limbs, plastic toy materials, "
          "night, eerie cinematic lighting, fog, moonlight, saturated blue and orange tones, "
          "vertical 9:16 composition, highly detailed, no text, no logos, no user interface, no watermark")
 
@@ -149,7 +150,8 @@ def _gemini_image(prompt: str, path: Path) -> bool:
 def _pollinations(prompt: str, path: Path, seed: int) -> bool:
     url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(prompt) +
            f"?width=1080&height=1920&seed={seed}&nologo=true&model=flux")
-    for attempt in range(3):
+    for attempt in range(4):
+        time.sleep(16)  # the free tier allows about one picture every 15 seconds
         try:
             r = requests.get(url, timeout=180)
             if r.status_code == 200 and r.headers.get("content-type", "").startswith("image") and len(r.content) > 20000:
@@ -158,7 +160,7 @@ def _pollinations(prompt: str, path: Path, seed: int) -> bool:
             print(f"      pollinations {r.status_code}")
         except requests.RequestException as e:
             print(f"      pollinations error: {type(e).__name__}")
-        time.sleep(8 * (attempt + 1))
+        time.sleep(20 * (attempt + 1))
     return False
 
 
@@ -168,7 +170,7 @@ def make_scenes(s: dict, folder: Path) -> list[Path]:
     use_gemini = True
     scenes = []
     for k, scene in enumerate(s["scene_prompts"][:12]):
-        prompt = f"{scene}. Characters: {s['characters_look']}. Style: {STYLE}"
+        prompt = f"{STYLE}. Scene: {scene}. Characters: {s['characters_look']}"
         path = folder / f"scene_{k:02d}.png"
         ok = use_gemini and _gemini_image(prompt, path)
         if not ok:
