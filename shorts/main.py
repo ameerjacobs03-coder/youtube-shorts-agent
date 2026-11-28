@@ -6,6 +6,7 @@
 import argparse
 import json
 import os
+import random
 import shutil
 import time
 from datetime import datetime, timezone
@@ -32,13 +33,24 @@ def save_history(history: dict) -> None:
 MODE = config.NICHE  # remember "mix" before run() changes config.NICHE
 
 
+STORY_OFF = False  # set when story parts keep failing in this batch (e.g. image site down)
+
+
 def pick_niche(history: dict) -> str:
-    """Fixed niche, or rotate through config.MIX so categories take turns."""
+    """Fixed niche, or for "mix": STORIES_PER_DAY spooky story parts a day, taking turns with
+    regular videos from a random category in MIX that wasn't used in the last few videos."""
     if MODE != "mix":
         return MODE
     mix = [n for n in config.MIX if n in config.NICHES] or ["facts"]
-    last = next((v.get("niche") for v in reversed(history["videos"]) if v.get("niche") in mix), None)
-    return mix[(mix.index(last) + 1) % len(mix)] if last else mix[0]
+    today = datetime.now(timezone.utc).strftime("%Y%m%d")
+    posted = [v for v in history["videos"] if v.get("youtube_id") and v["date"].startswith(today)]
+    stories = sum(1 for v in posted if v.get("niche") == "spooky_story")
+    regular = len(posted) - stories
+    if not STORY_OFF and stories < config.STORIES_PER_DAY and stories <= regular:
+        return "spooky_story"
+    recent = [v.get("niche") for v in history["videos"] if v.get("niche") in mix][-(len(mix) // 2):]
+    fresh = [n for n in mix if n not in recent] or mix
+    return random.choice(fresh)
 
 
 def run(upload_video: bool = True, history: dict | None = None, niche: str | None = None) -> dict:
@@ -179,7 +191,10 @@ def run_batch(count: int, upload_video: bool) -> None:
         else:
             print("!! No version of this Short worked, trying another topic")
             failed += 1
-            if niche == pick_niche(history):  # nothing was recorded: move the rotation on anyway
+            if niche == "spooky_story":  # don't burn every extra try on stories
+                global STORY_OFF
+                STORY_OFF = True
+            elif niche == pick_niche(history):  # nothing was recorded: move the rotation on anyway
                 history["videos"].append({"date": "skip", "topic": "", "title": "", "niche": niche, "rejected": True})
         n += 1
     _summary(made, failed)

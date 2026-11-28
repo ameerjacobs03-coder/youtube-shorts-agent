@@ -15,6 +15,7 @@ HISTORY_FILE = DATA_DIR / "history.json"
 # One of the keys in NICHES below, or "mix" to rotate through MIX (one per run).
 # Change it here or set the NICHE / MIX repo variables.
 NICHE = os.getenv("NICHE", "mix")
+STORIES_PER_DAY = int(os.getenv("STORIES_PER_DAY", "3"))  # spooky story parts in each day's batch (Ameer, 2026-11-28)
 MIX = [n.strip() for n in os.getenv("MIX", "tech,space,gaming,mysteries,history,animals,legends,ocean,facts,human_body,claude_business,survival").split(",") if n.strip()]
 
 NICHES = {
