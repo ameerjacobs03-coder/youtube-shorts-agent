@@ -1,18 +1,25 @@
 {
   "current": {
-    "name": "The Paper Neighbor",
-    "premise": "In a quiet blocky suburban town, a teenager named Leo realizes the new neighbor across the street is impossibly tall, flat as paper, and does not belong in this world. Night after night, the neighbor draws closer to Leo's bedroom window, leaving bizarre folded paper tokens on his sill.",
-    "characters_look": "Leo is a blocky low-poly teenager in a navy blue hoodie, tan voxel jeans, and messy brown hair. The Paper Neighbor is an unnaturally tall, razor-thin blocky humanoid with chalk-white flat skin, a rigid black suit, spindly long limbs, and two hollow dot eyes above a frozen painted slit smile. The world is a clean, toy-like blocky suburban town with sharp pastel lawns and glowing voxel streetlamps.",
+    "name": "The Blockwood Stranger",
+    "premise": "In a peaceful suburban town built entirely of rigid, blocky toy shapes, a strange towering figure with no face begins appearing outside bedroom windows at night, mimicking the voices of the residents and slowly trapping them inside their own homes.",
+    "characters_look": "The main character is a young teenager with a boxy, angular head and flat pixelated hair, wearing a stiff square hoodie. The stranger is unnaturally tall and thin, constructed from smooth, grey rectangular blocks with a completely blank head and no facial features.",
     "parts": [
-      "Leo observes his strange, impossibly tall new neighbor standing frozen under a streetlamp at two in the morning. After the neighbor snaps his neck to stare right at him, Leo hides, only to hear a tap on his second-story window.",
-      "Leo finds a creepy origami crane on his windowsill containing newspaper text about his own life. As he inspects the eerie token, scratching sounds begin behind his closed bedroom door.",
-      "Leo watched a paper-thin finger break through his bedroom door, then found a chilling polaroid of his own bed taken seconds prior. A terrifying whisper cut through the silence right before a new unseen horror manifested."
+      "A tall faceless figure appeared outside the bedroom window and called out using the narrator's mother's voice. The front door downstairs then began to open on its own."
     ],
     "videos": [
-      "aqt9f7v2d_E",
-      "8fAo0CF2yFI",
-      "I6HJoZWskpg"
+      "ELmSO4km408"
     ]
   },
-  "finished": []
+  "finished": [
+    {
+      "name": "The Paper Neighbor",
+      "videos": [
+        "aqt9f7v2d_E",
+        "8fAo0CF2yFI",
+        "I6HJoZWskpg",
+        "s4GHDkBSlUo",
+        "6Nr1owKmsBE"
+      ]
+    }
+  ]
 }
