@@ -56,8 +56,8 @@ ScaledBorderAndShadow: yes
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Cap,Anton,132,&H00FFFFFF,&H0000FFFF,&H00000000,&H96000000,0,0,0,0,100,100,2,0,1,10,6,5,70,70,0,1
-Style: Hook,Anton,140,&H00000000,&H0000FFFF,&H0000D4FF,&H0000D4FF,0,0,0,0,100,100,2,0,3,24,0,8,90,90,330,1
-Style: Label,Anton,64,&H00000000,&H0000FFFF,&H00FFFFFF,&H00FFFFFF,0,0,0,0,100,100,4,0,3,14,0,8,90,90,340,1
+Style: Hook,Anton,140,&H00000000,&H0000FFFF,&H0000D4FF,&H0000D4FF,0,0,0,0,100,100,2,0,3,24,0,8,90,90,440,1
+Style: Label,Anton,64,&H00000000,&H0000FFFF,&H00FFFFFF,&H00FFFFFF,0,0,0,0,100,100,4,0,3,14,0,8,90,90,450,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text

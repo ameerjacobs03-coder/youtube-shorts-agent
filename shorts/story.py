@@ -41,15 +41,15 @@ SCHEMA = {
         "premise": {"type": "string", "description": "One-paragraph premise of the whole series (keep it, refine only if new)"},
         "characters_look": {"type": "string", "description": "How the main characters and the creature look, in blocky low-poly terms, so every scene draws them the same"},
         "topic": {"type": "string", "description": "Short label: series name + part number"},
-        "title": {"type": "string", "description": "YouTube title under 60 characters, ending with ' Part N' (e.g. 'The Tall Neighbor Part 2')"},
-        "on_screen_hook": {"type": "string", "description": "2-5 creepy words shown huge at the start, ALL CAPS"},
-        "hook": {"type": "string", "description": "First spoken sentence, 4-10 words, instant suspense"},
-        "script": {"type": "string", "description": "Full voiceover starting with the hook, 105-125 words, first person, ends on a cliffhanger (or the twist ending in the finale)"},
+        "title": {"type": "string", "description": "YouTube title under 70 characters that a stranger would search or click: name the fear in plain words, then ' (Part N)'. E.g. 'If your mom calls you from outside, don\'t answer (Part 2)'. Not just the series name"},
+        "on_screen_hook": {"type": "string", "description": "3-5 creepy words shown huge from the very first frame, ALL CAPS, must work on mute"},
+        "hook": {"type": "string", "description": "First spoken sentence, 3-7 words, said in under 1.5 seconds, instant danger or mystery"},
+        "script": {"type": "string", "description": "Full voiceover starting with the hook, 80-100 words (35-40 seconds), first person, ends on a cliffhanger (or the twist ending in the finale)"},
         "highlight_words": {"type": "array", "items": {"type": "string"}, "description": "6-12 single scary key words from the script"},
         "scene_prompts": {"type": "array", "items": {"type": "string"},
-                          "description": "10-12 image prompts, one per beat of the script in order. Each describes one concrete scene (place, who is in it, camera angle, light), e.g. 'empty suburban street at night, one porch light flickering, tall faceless figure under a streetlamp far away, low angle'. No text, brands or game names"},
+                          "description": "10-12 image prompts, one per beat of the script in order (a new scene every 3 seconds). Each describes one concrete scene (place, who is in it, camera angle, light), e.g. 'empty suburban street at night, one porch light flickering, tall faceless figure under a streetlamp far away, low angle'. No text, brands or game names"},
         "part_summary": {"type": "string", "description": "2 sentences: what happened in this part, for writing the next part"},
-        "description": {"type": "string", "description": "1-2 sentence YouTube description, says it is a fictional story, ends with a question"},
+        "description": {"type": "string", "description": "2-3 plain sentences for YouTube search: what this scary story is about in words people search (e.g. scary story, creepy neighbour, faceless man), says it is fiction, ends with a question for the comments"},
         "hashtags": {"type": "array", "items": {"type": "string"}},
     },
     "required": ["series_name", "premise", "characters_look", "topic", "title", "on_screen_hook", "hook",
@@ -57,7 +57,9 @@ SCHEMA = {
 }
 
 SYSTEM = """You write a spooky story SERIES for a faceless YouTube Shorts channel. Each Short is \
-one numbered part (45-50 seconds spoken). Viewers must feel they HAVE to watch the next part.
+one numbered part (35-40 seconds spoken, 80-100 words). Most viewers have never seen the earlier \
+parts, so every part must hook a stranger in 1.5 seconds and still make sense on its own. Viewers \
+must feel they HAVE to watch the next part.
 
 Setting: a quiet blocky toy-like suburban town: houses with porches, a school, a classroom, \
 a park, a forest edge, a corner shop. Recurring creature or mystery (e.g. a very tall faceless \
@@ -65,8 +67,9 @@ figure, a neighbour who is not what they seem, a door that should not be there).
 characters only. Never mention any video game, brand or platform.
 
 Rules for every part:
-1. HOOK: the first sentence drops the viewer straight into danger or a mystery. In part 2+ \
-open with a 1-line recap that is itself scary ("Last night, the tall man knocked twice.").
+1. HOOK (0-1.5s, 3-7 words): the first sentence drops the viewer straight into danger or a \
+mystery. In part 2+ that first sentence doubles as a scary recap ("The tall man knocked twice.").
+1b. TWIST by second 5-8: a detail that makes it worse than the viewer thought.
 2. Short spoken sentences, 4-12 words. First person, present or past tense, vivid sounds and details.
 3. Build tension beat by beat. One new creepy detail every 2-3 sentences.
 4. END ON A CLIFFHANGER: the last line is a shock that is not resolved ("Then the knocking \
@@ -108,11 +111,25 @@ def write_part(state: dict) -> dict:
     data["part"], data["finale"] = part, finale
     tag = f"Part {part}"
     if tag.lower() not in data["title"].lower():
-        data["title"] = f"{data['title'][:50]} {tag}"
+        data["title"] = f"{data['title'][:80]} ({tag})"
     data["hashtags"] = [h if h.startswith("#") else f"#{h}" for h in data["hashtags"]][:5]
     # the generic footage pipeline expects these
     data["footage_queries"] = ["haunted house night", "dark forest", "foggy street night"]
     return data
+
+
+def part_links(state: dict, part: int) -> str:
+    """Links to Part 1 and the previous part, for the description (viewers binge the series)."""
+    cur = state.get("current")
+    if not cur or part <= 1:
+        return ""
+    ids = cur.get("videos", [])
+    lines = []
+    if ids and ids[0]:
+        lines.append(f"Start from Part 1: https://youtube.com/shorts/{ids[0]}")
+    if len(ids) >= 2 and ids[-1] and part - 1 > 1:
+        lines.append(f"Previous part (Part {part - 1}): https://youtube.com/shorts/{ids[-1]}")
+    return "\n".join(lines)
 
 
 def record_part(state: dict, s: dict, video_id: str | None) -> None:

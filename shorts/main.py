@@ -15,7 +15,8 @@ from . import config
 from .footage import download_clips
 from .render import render, write_captions
 from .review import ReviewFailed, check_voice, review
-from .script import write_script
+from .script import fact_check, write_script
+from . import stats
 from .voice import make_voiceover
 
 
@@ -34,11 +35,13 @@ MODE = config.NICHE  # remember "mix" before run() changes config.NICHE
 
 
 STORY_OFF = False  # set when story parts keep failing in this batch (e.g. image site down)
+PLAYLIST_QUEUE: list[tuple[str, str]] = []  # (series, video id) added to playlists after the batch
 
 
 def pick_niche(history: dict) -> str:
-    """Fixed niche, or for "mix": STORIES_PER_DAY spooky story parts a day, taking turns with
-    regular videos from a random category in MIX that wasn't used in the last few videos."""
+    """Fixed niche, or for "mix": STORIES_PER_DAY spooky story parts a day, spread evenly between
+    regular videos from a category in MIX that wasn't used in the last few videos (categories
+    whose Shorts get more views are picked a bit more often, see stats.py)."""
     if MODE != "mix":
         return MODE
     mix = [n for n in config.MIX if n in config.NICHES] or ["facts"]
@@ -46,11 +49,15 @@ def pick_niche(history: dict) -> str:
     posted = [v for v in history["videos"] if v.get("youtube_id") and v["date"].startswith(today)]
     stories = sum(1 for v in posted if v.get("niche") == "spooky_story")
     regular = len(posted) - stories
-    if not STORY_OFF and stories < config.STORIES_PER_DAY and stories <= regular:
+    s_target = config.STORIES_PER_DAY
+    r_target = max(config.VIDEOS_PER_RUN - s_target, 1)
+    # e.g. 4 stories + 2 regular -> story, regular, story, story, regular, story
+    if not STORY_OFF and stories < s_target and (regular >= r_target or stories * r_target <= regular * s_target):
         return "spooky_story"
     recent = [v.get("niche") for v in history["videos"] if v.get("niche") in mix][-(len(mix) // 2):]
     fresh = [n for n in mix if n not in recent] or mix
-    return random.choice(fresh)
+    weights = stats.niche_weights(fresh)
+    return random.choices(fresh, weights=[weights[n] for n in fresh])[0]
 
 
 def run(upload_video: bool = True, history: dict | None = None, niche: str | None = None) -> dict:
@@ -71,8 +78,16 @@ def run(upload_video: bool = True, history: dict | None = None, niche: str | Non
         series_state = series.load_series()
         s = series.write_part(series_state)
     else:
-        s = write_script([v["topic"] for v in history["videos"] if v.get("topic")])  # all categories, so no repeats across them
+        s = write_script([v["topic"] for v in history["videos"] if v.get("topic")],  # all categories, so no repeats across them
+                         stats.winners(niche))
     print(f"    Topic: {s['topic']}\n    Title: {s['title']}")
+    if not story:
+        problems = fact_check(s)
+        if problems:
+            print("    FACT CHECK FAILED: " + "; ".join(problems))
+            history["videos"].append({"date": stamp, "topic": s["topic"], "title": s["title"],
+                                      "niche": niche, "rejected": True})
+            raise ReviewFailed("fact check: " + "; ".join(problems))
     (work / "script.json").write_text(json.dumps(s, indent=2))
 
     print("2/6 Recording AI voiceover...")
@@ -114,9 +129,12 @@ def run(upload_video: bool = True, history: dict | None = None, niche: str | Non
 
     sites = " and ".join(sorted({c["site"] for c in credits}))
     credit_line = "Footage: " + ", ".join(sorted({str(c["by"]) for c in credits})) + f" via {sites}"
+    links = ""
     if story:
         credit_line = "A fictional story. Scenes: AI-generated."
-    description = f"{s['description']}\n\n{' '.join(s['hashtags'])} #shorts\n\n{credit_line}\nVoiceover: AI-generated."
+        links = series.part_links(series_state, s["part"])
+        links = f"{links}\n\n" if links else ""
+    description = f"{links}{s['description']}\n\n{' '.join(s['hashtags'])} #shorts\n\n{credit_line}\nVoiceover: AI-generated."
     tags = config.NICHES[config.NICHE]["tags"] + [h.lstrip("#") for h in s["hashtags"]]
 
     entry = {"date": stamp, "topic": s["topic"], "title": s["title"], "niche": config.NICHE}
@@ -135,6 +153,7 @@ def run(upload_video: bool = True, history: dict | None = None, niche: str | Non
         if upload_video:
             series.record_part(series_state, s, entry.get("youtube_id"))
             series.save_series(series_state)
+            PLAYLIST_QUEUE.append((s["series_name"], entry.get("youtube_id")))
     history["videos"].append(entry)
     history["used_clip_ids"] = sorted(used)[-3000:]
     if upload_video:
@@ -162,6 +181,9 @@ def run_batch(count: int, upload_video: bool) -> None:
             print(f"Already uploaded {done} Shorts today, nothing to do.")
             return
         count -= done
+    if upload_video:
+        print("Checking how earlier Shorts are doing...")
+        stats.refresh(history)
     made, failed = [], 0
     # Keep going until `count` Shorts are posted: a slot that fails (every version rejected,
     # or an error) gets replaced by an extra slot, up to EXTRA_SLOTS extra tries in total.
@@ -206,7 +228,15 @@ def run_batch(count: int, upload_video: bool) -> None:
     _summary(made, failed)
 
 
+def _playlists() -> None:
+    """After every upload is done (so playlist adds never eat quota a Short still needs)."""
+    while PLAYLIST_QUEUE:
+        name, vid = PLAYLIST_QUEUE.pop(0)
+        stats.add_to_playlist(name, vid)
+
+
 def _summary(made: list[dict], failed: int) -> None:
+    _playlists()
     print(f"\nDone: {len(made)} approved, {failed} not posted.")
     for e in made:
         print(f"  [{e['niche']}] {e['title']}" + (f"  https://youtube.com/shorts/{e['youtube_id']}" if e.get("youtube_id") else ""))

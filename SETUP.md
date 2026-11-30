@@ -86,6 +86,25 @@ From now on it posts **6 different Shorts by itself every day at 10:00** South A
 
 > ⚠️ GitHub pauses scheduled robots in repos with no activity for 60 days. The robot saves its history after every post, which counts as activity, so this shouldn't happen while it's working.
 
+## Let the robot learn from its views (one new login, about 5 minutes)
+
+Since 30 Nov 2026 the robot can read how many views each Short gets, make more of the kinds that
+work, and put every scary story series into its own playlist. Your first login only allowed
+uploads, so you need to log in once more:
+
+1. On your computer, download the latest version of this repo (**Code → Download ZIP**) and unzip it.
+2. In that folder, open a terminal and run the same command as Step 4:
+
+   ```bash
+   python tools/get_refresh_token.py C:\path\to\client_secret.json
+   ```
+
+3. Allow everything it asks (upload videos **and** manage your YouTube account). It never deletes videos.
+4. In GitHub → **Settings → Secrets and variables → Actions**, click the pencil next to
+   **YOUTUBE_REFRESH_TOKEN** and paste the new value. The other two stay the same.
+
+Until you do this, the robot keeps posting exactly as before and just skips the views and playlists.
+
 ---
 
 ## Making money: what YouTube needs (read this!)

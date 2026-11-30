@@ -124,7 +124,7 @@ AI_SCHEMA = {
         "audio_issues": {"type": "array", "items": {"type": "string"},
                          "description": "Voice stalls, stutters, glitches, repeated words, cut-off sentences or ending, robotic mispronunciations that hurt understanding, or voice out of sync with the captions. Empty if none."},
         "footage_matches": {"type": "boolean", "description": "Background visuals fit the topic most of the time"},
-        "hook_score": {"type": "integer", "description": "1-10: would the first 2 seconds stop a viewer scrolling?"},
+        "hook_score": {"type": "integer", "description": "1-10: would the first 1.5 seconds stop a viewer scrolling? Strict: a slow, vague or intro-like opening is 5 or less"},
         "retention_score": {"type": "integer", "description": "1-10: would a typical viewer watch to the end?"},
         "factual_issues": {"type": "array", "items": {"type": "string"},
                            "description": "Claims that are false, misleading or presented as fact without being well established. Empty if none."},
@@ -137,7 +137,7 @@ AI_SCHEMA = {
 }
 
 AI_SYSTEM = """You are a strict quality reviewer for a faceless YouTube Shorts channel \
-(facts, gaming, tech, survival). You watch each finished Short with sound before it is \
+(scary story series and dark facts: mysteries, legends, history, survival, ocean, space). You watch each finished Short with sound before it is \
 published. Your job is to protect the channel: catch broken videos, boring videos, false \
 facts and anything that could get a copyright claim or a policy strike. Judge the video \
 you actually see and hear, not what the script intended. For the legends category, a myth \

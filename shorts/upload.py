@@ -12,7 +12,9 @@ from googleapiclient.http import MediaFileUpload
 
 from . import config
 
-SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
+# No scopes are requested on refresh: the access token simply gets whatever the login allowed.
+# The original login allows uploads only; a new login with tools/get_refresh_token.py also lets
+# the robot read view counts and manage playlists (see shorts/stats.py).
 
 
 def _youtube():
@@ -22,7 +24,6 @@ def _youtube():
         client_id=os.environ["YOUTUBE_CLIENT_ID"],
         client_secret=os.environ["YOUTUBE_CLIENT_SECRET"],
         token_uri="https://oauth2.googleapis.com/token",
-        scopes=SCOPES,
     )
     return build("youtube", "v3", credentials=creds, cache_discovery=False)
 

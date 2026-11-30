@@ -3,7 +3,7 @@ name: Post a YouTube Short
 on:
   schedule:
     # Every day at about 07:17 South Africa time (05:17 UTC), so the batch is up before 11:00. One run makes and uploads
-    # VIDEOS_PER_RUN (default 6) different Shorts, one each of tech, gaming, history, facts, Claude for business and survival.
+    # VIDEOS_PER_RUN (default 6) different Shorts: 4 spooky story parts + 2 "dark facts" (mysteries, legends, history, ...).
     # 6 a day is about the most the free YouTube API quota allows.
     # (minute 47 of the hour before: GitHub often delays or skips jobs set exactly on the hour)
     - cron: "17 5 * * *"   # about 07:17 SAST
@@ -51,7 +51,7 @@ jobs:
       YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
       YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
       NICHE: ${{ github.event.inputs.niche || vars.NICHE || 'mix' }}   # 'mix' rotates facts, gaming, tech, survival
-      MIX: ${{ github.event.inputs.mix || vars.MIX || 'tech,space,gaming,mysteries,history,animals,legends,ocean,facts,human_body,claude_business,survival' }}
+      MIX: ${{ github.event.inputs.mix || vars.MIX || 'mysteries,legends,history,survival,ocean,space' }}
       PRIVACY: ${{ github.event.inputs.privacy || vars.PRIVACY || 'public' }}  # public since 2026-11-22 (Ameer: go public, 6 new videos up every day)
     steps:
       - uses: actions/checkout@v4
@@ -100,6 +100,6 @@ jobs:
         run: |
           git config user.name "shorts-bot"
           git config user.email "shorts-bot@users.noreply.github.com"
-          git add data/history.json data/reviews.jsonl data/series.json 2>/dev/null || git add data/history.json data/reviews.jsonl
+          git add data/history.json data/reviews.jsonl data/series.json data/stats.json 2>/dev/null || git add data/history.json data/reviews.jsonl
           git commit -m "Posted a Short" || exit 0
           git pull --rebase && git push

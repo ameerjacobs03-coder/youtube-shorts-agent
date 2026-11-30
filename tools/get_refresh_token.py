@@ -12,7 +12,9 @@ import sys
 
 from google_auth_oauthlib.flow import InstalledAppFlow
 
-SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
+# upload: post Shorts. youtube: read each Short's views and put story parts in playlists,
+# so the robot can learn what works (it never deletes videos).
+SCOPES = ["https://www.googleapis.com/auth/youtube.upload", "https://www.googleapis.com/auth/youtube"]
 
 if len(sys.argv) != 2:
     sys.exit("Usage: python tools/get_refresh_token.py client_secret.json")
