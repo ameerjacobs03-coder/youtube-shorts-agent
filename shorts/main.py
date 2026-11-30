@@ -146,6 +146,7 @@ def run(upload_video: bool = True, history: dict | None = None, niche: str | Non
 
 def run_batch(count: int, upload_video: bool) -> None:
     """Make several different Shorts in one go; categories take turns between them."""
+    global STORY_OFF
     history = load_history()
     if upload_video and os.getenv("GITHUB_EVENT_NAME") == "schedule":
         now = datetime.now(timezone.utc)
@@ -182,6 +183,12 @@ def run_batch(count: int, upload_video: bool) -> None:
                 print(f"!! Reviewer rejected attempt {attempt} of {config.REVIEW_ATTEMPTS}, making a new one")
             except Exception as e:  # noqa: BLE001 - one bad video shouldn't stop the rest
                 print(f"!! Short failed: {type(e).__name__}: {e}")
+                if type(e).__name__ == "ScenesFailed":
+                    # picture sites are down: no more stories this batch, make a regular video now
+                    STORY_OFF = True
+                    niche = pick_niche(history)
+                    print(f"   switching this slot to {niche}")
+                    continue
                 if "quotaExceeded" in str(e) or "uploadLimitExceeded" in str(e):
                     print("!! YouTube upload limit reached for today, stopping.")
                     return _summary(made, failed + 1)
@@ -192,7 +199,6 @@ def run_batch(count: int, upload_video: bool) -> None:
             print("!! No version of this Short worked, trying another topic")
             failed += 1
             if niche == "spooky_story":  # don't burn every extra try on stories
-                global STORY_OFF
                 STORY_OFF = True
             elif niche == pick_niche(history):  # nothing was recorded: move the rotation on anyway
                 history["videos"].append({"date": "skip", "topic": "", "title": "", "niche": niche, "rejected": True})

@@ -20,6 +20,13 @@ import requests
 from . import config
 from .script import gemini_json
 
+IMAGE_BUDGET = int(os.getenv("STORY_IMAGE_SECONDS", "720"))  # give up on pictures after 12 minutes
+
+
+class ScenesFailed(RuntimeError):
+    """The free picture sites are down: make a regular video instead."""
+
+
 SERIES_FILE = config.DATA_DIR / "series.json"
 PARTS_PER_SERIES = int(os.getenv("STORY_PARTS", "5"))
 STYLE = ("stylized low-poly blocky 3D game-engine render, NOT realistic, NOT a photo, every person is a chunky "
@@ -150,10 +157,10 @@ def _gemini_image(prompt: str, path: Path) -> bool:
 def _pollinations(prompt: str, path: Path, seed: int) -> bool:
     url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(prompt) +
            f"?width=1080&height=1920&seed={seed}&nologo=true&model=flux")
-    for attempt in range(4):
+    for attempt in range(3):
         time.sleep(16)  # the free tier allows about one picture every 15 seconds
         try:
-            r = requests.get(url, timeout=180)
+            r = requests.get(url, timeout=90)
             if r.status_code == 200 and r.headers.get("content-type", "").startswith("image") and len(r.content) > 20000:
                 path.write_bytes(r.content)
                 return True
@@ -169,7 +176,11 @@ def make_scenes(s: dict, folder: Path) -> list[Path]:
     seed = random.randint(1, 10**6)
     use_gemini = True
     scenes = []
+    deadline = time.time() + IMAGE_BUDGET
     for k, scene in enumerate(s["scene_prompts"][:12]):
+        if time.time() > deadline:
+            print(f"    picture time budget used up after {k} scenes")
+            break
         prompt = f"{STYLE}. Scene: {scene}. Characters: {s['characters_look']}"
         path = folder / f"scene_{k:02d}.png"
         ok = use_gemini and _gemini_image(prompt, path)
@@ -182,5 +193,5 @@ def make_scenes(s: dict, folder: Path) -> list[Path]:
         else:
             print(f"    scene {k + 1}: no picture")
     if len(scenes) < 6:
-        raise RuntimeError(f"only {len(scenes)} scene pictures could be made")
+        raise ScenesFailed(f"only {len(scenes)} scene pictures could be made")
     return scenes
