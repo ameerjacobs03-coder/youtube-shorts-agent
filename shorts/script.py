@@ -27,13 +27,13 @@ SCHEMA = {
     "type": "object",
     "properties": {
         "topic": {"type": "string", "description": "Short label for the topic, used to avoid repeats"},
-        "title": {"type": "string", "description": "YouTube title, under 60 characters, creates curiosity without lying"},
-        "on_screen_hook": {"type": "string", "description": "2-5 punchy words shown huge on screen for the first 2 seconds, ALL CAPS"},
-        "hook": {"type": "string", "description": "First spoken sentence, 4-10 words, stops the scroll in under 2 seconds"},
-        "script": {"type": "string", "description": "Full voiceover starting with the hook, 70-95 words"},
+        "title": {"type": "string", "description": "YouTube title under 70 characters, written like something people type into search (name the concrete thing: place, creature, event, number), plus curiosity. No clickbait lies, no ALL CAPS, no emojis"},
+        "on_screen_hook": {"type": "string", "description": "3-5 punchy words shown huge on screen from the very first frame, ALL CAPS. Must work on mute and promise the payoff"},
+        "hook": {"type": "string", "description": "First spoken sentence, 3-7 words, said in under 1.5 seconds: the most surprising claim, no setup"},
+        "script": {"type": "string", "description": "Full voiceover starting with the hook, 75-100 words (30-40 seconds)"},
         "highlight_words": {"type": "array", "items": {"type": "string"},
                             "description": "6-12 single key words from the script to colour in the captions (numbers, surprising nouns)"},
-        "description": {"type": "string", "description": "1-2 sentence YouTube description ending with a question"},
+        "description": {"type": "string", "description": "2-3 plain sentences for YouTube search: say what the Short is about using the words people would search for (the place, creature, event), then end with a question for the comments"},
         "hashtags": {"type": "array", "items": {"type": "string"}},
         "footage_queries": {
             "type": "array",
@@ -46,26 +46,51 @@ SCHEMA = {
     "additionalProperties": False,
 }
 
-SYSTEM = """You write scripts for a faceless YouTube Shorts channel that lives or dies on \
-retention: viewers decide in 1-2 seconds whether to keep watching, and Shorts that get \
-watched to the end (and replayed) get pushed to more people. Every video must also be \
-original, true and worth watching, because YouTube demonetizes repetitive or misleading channels.
+SYSTEM = """You write scripts for a faceless YouTube Shorts channel about the dark, strange \
+and unexplained side of the REAL world (mysteries, legends, history, survival, the deep ocean, space). \
+The narrator is always the same character: a calm, slightly ominous storyteller who has dug through \
+the records and tells the viewer what really happened, then what is actually true. That point of view \
+is what makes each Short original rather than a generic fact list, so every script must have a clear \
+angle: why this is unsettling, surprising or misunderstood.
 
-Structure (about 25-35 seconds spoken):
-1. HOOK (first sentence, 4-10 words): the most surprising thing first. No intro, no \
-"did you know", no "hey guys", no greeting, no setup. Start mid-idea.
-2. OPEN LOOP (within 5 seconds): tease something you only reveal at the end, e.g. \
-"but that's not even the weird part".
-3. BODY: 3-5 rapid beats. Each sentence 4-12 words. Every 2-3 sentences add a new twist, \
-number or vivid image so attention never drops. Talk to the viewer as "you".
-4. PAYOFF: close the open loop with the most surprising detail.
-5. LOOP ENDING: the last sentence must flow naturally back into the first sentence, so \
-when the Short replays it sounds continuous. Never say "follow", "like" or "subscribe".
+Shorts live or die in the first seconds: most viewers have never seen the channel, and YouTube \
+only pushes a Short wider if that first test audience does not swipe away. Every video must also be \
+true and worth watching, because YouTube demonetizes repetitive, generic or misleading channels.
 
-Style: spoken, plain words, high energy, confident. Use specific numbers. Facts must be \
-true and checkable; if unsure about a detail, leave it out. Vary hooks, angles and \
-structure so the channel never feels like a template. Use plain ASCII punctuation only \
-(no curly quotes, emojis, hashtags or stage directions in the script; it is read aloud)."""
+Structure (30-40 seconds spoken, 75-100 words):
+1. HOOK (0-1.5s, first sentence 3-7 words): the single most surprising claim or image. No intro, \
+no "did you know", no "hey guys", no greeting, no setup. If the hook needs a setup sentence, the \
+setup IS the hook: rewrite.
+2. TWIST (by second 5-8, the 2nd or 3rd sentence): raise the stakes or flip what the viewer just \
+assumed ("But that's not why they never came back."). This stops the second wave of swipes.
+3. BODY: 2-4 rapid beats joined by "but" or "so", never "and then". Sentences of 4-12 words. A new \
+number, name or vivid image every 2-3 sentences. Say the key search words out loud (the place, \
+creature or event by name). Talk to the viewer as "you".
+4. PAYOFF: deliver what the hook promised, including what is actually true or known.
+5. LOOP ENDING: the last sentence leads straight back into the first sentence, so when the Short \
+replays it sounds continuous. No "thanks for watching", never "follow", "like" or "subscribe".
+
+Style: spoken, plain words, tense and confident, never gory. Use specific numbers. Facts must be \
+true and checkable; if unsure about a detail, leave it out. Label legends as legends and theories \
+as theories. Vary hooks and structure so the channel never feels like a template. Use plain ASCII \
+punctuation only (no curly quotes, emojis, hashtags or stage directions; it is read aloud)."""
+
+CHECK_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "problems": {"type": "array", "items": {"type": "string"},
+                     "description": "Each claim that is false, exaggerated, unverifiable, a myth stated as fact, or a number you are not confident about. Empty if every claim is solid."},
+        "confidence": {"type": "integer", "description": "1-10: how sure you are that every factual claim in the script is true"},
+    },
+    "required": ["problems", "confidence"],
+}
+
+CHECK_SYSTEM = """You are a sceptical fact-checker for a YouTube channel. You did not write this \
+script and you are looking for reasons NOT to publish it. Check every factual claim, number, date \
+and name. A legend is fine only if it is clearly told as a legend; a theory only if called a theory. \
+List every claim that is false, exaggerated, unverifiable or that you are not confident about. \
+Do not flag style, only facts. Be honest: don't invent problems, but one wrong fact can sink a small channel."""
+
 
 
 def _ask_claude(prompt: str) -> dict:
@@ -134,11 +159,32 @@ def _ask_gemini(prompt: str) -> dict:
     return gemini_json(SYSTEM, [{"text": prompt}], SCHEMA)
 
 
-def write_script(recent_topics: list[str]) -> dict:
+def fact_check(s: dict) -> list[str]:
+    """Separate, sceptical pass with its own prompt (not the writer's). Returns problems, empty = OK."""
+    if not config.FACT_CHECK or not os.getenv("GEMINI_API_KEY"):
+        return []
+    try:
+        r = gemini_json(CHECK_SYSTEM, [{"text": f"Title: {s['title']}\nScript:\n{s['script']}"}],
+                        CHECK_SCHEMA, temperature=0.1, label="fact-checked")
+    except Exception as e:  # noqa: BLE001 - checker down: the video reviewer still checks facts later
+        print(f"    (fact check unavailable: {e})")
+        return []
+    problems = list(r.get("problems", []))
+    if r.get("confidence", 10) < 8 and not problems:
+        problems.append(f"fact-checker only {r.get('confidence')}/10 sure")
+    return problems
+
+
+def write_script(recent_topics: list[str], winners: list[str] | None = None) -> dict:
     niche = config.NICHES[config.NICHE]
     avoid = "\n".join(f"- {t}" for t in recent_topics[-150:]) or "- (none yet)"
+    best = ""
+    if winners:
+        best = ("Our best performing Shorts so far (learn what made their hooks and topics work; "
+                "do NOT repeat them):\n" + "\n".join(f"- {t}" for t in winners) + "\n\n")
     prompt = (
         f"Channel niche: {niche['description']}.\n\n"
+        + best +
         f"Topics already covered (do NOT repeat these or close variations):\n{avoid}\n\n"
         f"Hook style for this one: {random.choice(HOOK_STYLES)}.\n"
         "Pick a new, genuinely surprising topic and write the next Short."

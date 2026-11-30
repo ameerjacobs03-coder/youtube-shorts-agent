@@ -13,10 +13,12 @@ HISTORY_FILE = DATA_DIR / "history.json"
 
 # ---- Channel niche -------------------------------------------------------
 # One of the keys in NICHES below, or "mix" to rotate through MIX (one per run).
+# Since 2026-11-30 the channel has one identity: scary stories and dark facts. MIX holds only the
+# "dark facts" categories (the strange, eerie and unexplained side of the real world).
 # Change it here or set the NICHE / MIX repo variables.
 NICHE = os.getenv("NICHE", "mix")
-STORIES_PER_DAY = int(os.getenv("STORIES_PER_DAY", "3"))  # spooky story parts in each day's batch (Ameer, 2026-11-28)
-MIX = [n.strip() for n in os.getenv("MIX", "tech,space,gaming,mysteries,history,animals,legends,ocean,facts,human_body,claude_business,survival").split(",") if n.strip()]
+STORIES_PER_DAY = int(os.getenv("STORIES_PER_DAY", "4"))  # spooky story parts in each day's batch (Ameer: 4 stories + 2 dark facts, 2026-11-30)
+MIX = [n.strip() for n in os.getenv("MIX", "mysteries,legends,history,survival,ocean,space").split(",") if n.strip()]
 
 NICHES = {
     "facts": {
@@ -193,7 +195,8 @@ REVIEW_ATTEMPTS = int(os.getenv("REVIEW_ATTEMPTS", "3"))  # tries per Short befo
 EXTRA_SLOTS = int(os.getenv("EXTRA_SLOTS", "4"))  # extra Shorts to try so the daily target is still met
 MIN_HOOK_SCORE = int(os.getenv("MIN_HOOK_SCORE", "6"))
 MIN_RETENTION_SCORE = int(os.getenv("MIN_RETENTION_SCORE", "6"))
-MAX_SECONDS = 58  # hard cap; scripts aim for 25-35s because short Shorts get rewatched
+MAX_SECONDS = 58  # hard cap; scripts aim for 30-40s (the Shorts sweet spot) so they loop and get rewatched
+FACT_CHECK = os.getenv("FACT_CHECK", "true").lower() == "true"  # separate fact-check pass before a fact Short is made
 WHOOSH = os.getenv("WHOOSH", "true").lower() == "true"  # soft whoosh sound on every cut
 
 # ---- YouTube --------------------------------------------------------------
