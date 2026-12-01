@@ -100,6 +100,6 @@ jobs:
         run: |
           git config user.name "shorts-bot"
           git config user.email "shorts-bot@users.noreply.github.com"
-          git add data/history.json data/reviews.jsonl data/series.json data/stats.json 2>/dev/null || git add data/history.json data/reviews.jsonl
+          git add -A data/   # every data file, even ones that don't exist yet (a missing file used to block the save)
           git commit -m "Posted a Short" || exit 0
-          git pull --rebase && git push
+          git pull --rebase --autostash && git push

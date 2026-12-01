@@ -1,15 +1,5 @@
 {
-  "current": {
-    "name": "The Blockwood Stranger",
-    "premise": "In a peaceful suburban town built entirely of rigid, blocky toy shapes, a strange towering figure with no face begins appearing outside bedroom windows at night, mimicking the voices of the residents and slowly trapping them inside their own homes.",
-    "characters_look": "The main character is a young teenager with a boxy, angular head and flat pixelated hair, wearing a stiff square hoodie. The stranger is unnaturally tall and thin, constructed from smooth, grey rectangular blocks with a completely blank head and no facial features.",
-    "parts": [
-      "A tall faceless figure appeared outside the bedroom window and called out using the narrator's mother's voice. The front door downstairs then began to open on its own."
-    ],
-    "videos": [
-      "ELmSO4km408"
-    ]
-  },
+  "current": null,
   "finished": [
     {
       "name": "The Paper Neighbor",
@@ -19,6 +9,16 @@
         "I6HJoZWskpg",
         "s4GHDkBSlUo",
         "6Nr1owKmsBE"
+      ]
+    },
+    {
+      "name": "The Blockwood Stranger",
+      "videos": [
+        "ELmSO4km408",
+        "vHRGRVmwbck",
+        "s2MMbBikkxg",
+        "Nev-immGGXI",
+        "gfPfSxBCW3Q"
       ]
     }
   ]
