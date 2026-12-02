@@ -29,17 +29,20 @@ class ScenesFailed(RuntimeError):
 
 SERIES_FILE = config.DATA_DIR / "series.json"
 PARTS_PER_SERIES = int(os.getenv("STORY_PARTS", "5"))
-STYLE = ("stylized low-poly blocky 3D game-engine render, NOT realistic, NOT a photo, every person is a chunky "
-         "toy-like character with a cube-shaped head and simple blocky limbs, plastic toy materials, "
-         "night, eerie cinematic lighting, fog, moonlight, saturated blue and orange tones, "
-         "vertical 9:16 composition, highly detailed, no text, no logos, no user interface, no watermark")
+STYLE = ("bright glossy 3D render in the style of a kids' online block-building sandbox game, NOT realistic, NOT a photo. "
+         "Every person is a blocky avatar: cube head with a simple painted face, rectangular torso, straight block arms and legs, "
+         "smooth plastic materials, bold solid colours (red, blue, green, yellow outfits). The world is built from simple "
+         "studded plastic blocks and flat baseplates: blocky houses, block trees, block streetlamps. "
+         "Several OTHER blocky avatar characters are in the scene too (neighbours, friends, kids in the background), "
+         "night, eerie lighting, fog, moonlight, vertical 9:16 composition, "
+         "no text, no logos, no brand names, no user interface, no watermark")
 
 SCHEMA = {
     "type": "object",
     "properties": {
         "series_name": {"type": "string", "description": "Series name, 2-4 words, creepy and catchy (keep it exactly the same for every part)"},
         "premise": {"type": "string", "description": "One-paragraph premise of the whole series (keep it, refine only if new)"},
-        "characters_look": {"type": "string", "description": "How the main characters and the creature look, in blocky low-poly terms, so every scene draws them the same"},
+        "characters_look": {"type": "string", "description": "How the main characters and the creature look as blocky avatar characters (cube head, block limbs, outfit colours), so every scene draws them the same"},
         "topic": {"type": "string", "description": "Short label: series name + part number"},
         "title": {"type": "string", "description": "YouTube title under 70 characters that a stranger would search or click: name the fear in plain words, then ' (Part N)'. E.g. 'If your mom calls you from outside, don\'t answer (Part 2)'. Not just the series name"},
         "on_screen_hook": {"type": "string", "description": "3-5 creepy words shown huge from the very first frame, ALL CAPS, must work on mute"},
@@ -47,7 +50,7 @@ SCHEMA = {
         "script": {"type": "string", "description": "Full voiceover starting with the hook, 80-100 words (35-40 seconds), first person, ends on a cliffhanger (or the twist ending in the finale)"},
         "highlight_words": {"type": "array", "items": {"type": "string"}, "description": "6-12 single scary key words from the script"},
         "scene_prompts": {"type": "array", "items": {"type": "string"},
-                          "description": "10-12 image prompts, one per beat of the script in order (a new scene every 3 seconds). Each describes one concrete scene (place, who is in it, camera angle, light), e.g. 'empty suburban street at night, one porch light flickering, tall faceless figure under a streetlamp far away, low angle'. No text, brands or game names"},
+                          "description": "Include 2-5 other blocky characters in most scenes (friends, neighbours, kids, a crowd) as well as the main ones. 10-12 image prompts, one per beat of the script in order (a new scene every 3 seconds). Each describes one concrete scene (place, who is in it, camera angle, light), e.g. 'empty suburban street at night, one porch light flickering, tall faceless figure under a streetlamp far away, low angle'. No text, brands or game names"},
         "part_summary": {"type": "string", "description": "2 sentences: what happened in this part, for writing the next part"},
         "description": {"type": "string", "description": "2-3 plain sentences for YouTube search: what this scary story is about in words people search (e.g. scary story, creepy neighbour, faceless man), says it is fiction, ends with a question for the comments"},
         "hashtags": {"type": "array", "items": {"type": "string"}},
