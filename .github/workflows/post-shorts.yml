@@ -40,7 +40,7 @@ concurrency:
 jobs:
   post:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     env:
       PYTHONUNBUFFERED: "1"
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -97,7 +97,7 @@ jobs:
           git add . && git commit -qm "Test sample" && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" samples
 
       - name: Save history
-        if: github.event.inputs.upload != 'no'
+        if: always() && github.event.inputs.upload != 'no'
         run: |
           git config user.name "shorts-bot"
           git config user.email "shorts-bot@users.noreply.github.com"

@@ -175,6 +175,19 @@ def fact_check(s: dict) -> list[str]:
     return problems
 
 
+def revise_script(s: dict, problems: list[str]) -> dict:
+    """Give the fact-checker's notes back to the writer: fix or drop every flagged claim."""
+    prompt = ("Here is a Short script that failed a strict fact check:\n"
+              f"{json.dumps({k: s[k] for k in SCHEMA['required'] if k in s})}\n\n"
+              "Fact-checker's problems:\n" + "\n".join(f"- {x}" for x in problems) + "\n\n"
+              "Rewrite it so every claim is accurate and well documented: correct wrong numbers, "
+              "remove anything speculative or exaggerated (or clearly call it a theory), and make the "
+              "title match the corrected facts. Keep the same topic, the strong hook and the length.")
+    data = _ask_gemini(prompt)
+    data["hashtags"] = [h if h.startswith("#") else f"#{h}" for h in data["hashtags"]][:5]
+    return data
+
+
 def write_script(recent_topics: list[str], winners: list[str] | None = None) -> dict:
     niche = config.NICHES[config.NICHE]
     avoid = "\n".join(f"- {t}" for t in recent_topics[-150:]) or "- (none yet)"

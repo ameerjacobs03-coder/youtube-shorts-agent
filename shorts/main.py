@@ -15,7 +15,7 @@ from . import config
 from .footage import download_clips
 from .render import render, write_captions
 from .review import ReviewFailed, check_voice, review
-from .script import fact_check, write_script
+from .script import fact_check, revise_script, write_script
 from . import stats
 from .voice import make_voiceover
 
@@ -83,6 +83,13 @@ def run(upload_video: bool = True, history: dict | None = None, niche: str | Non
     print(f"    Topic: {s['topic']}\n    Title: {s['title']}")
     if not story:
         problems = fact_check(s)
+        for _ in range(2):  # let the writer fix what the checker flagged, then check again
+            if not problems:
+                break
+            print("    fact check found problems, fixing: " + "; ".join(problems)[:400])
+            s = revise_script(s, problems)
+            print(f"    Revised title: {s['title']}")
+            problems = fact_check(s)
         if problems:
             print("    FACT CHECK FAILED: " + "; ".join(problems))
             history["videos"].append({"date": stamp, "topic": s["topic"], "title": s["title"],
