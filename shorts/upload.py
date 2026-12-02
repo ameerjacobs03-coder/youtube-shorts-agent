@@ -28,7 +28,20 @@ def _youtube():
     return build("youtube", "v3", credentials=creds, cache_discovery=False)
 
 
+def _publish_at() -> str | None:
+    """Today's PUBLISH_AT_UTC (e.g. "07:00" = 09:00 SAST) if it is still at least 15 minutes away."""
+    hhmm = os.getenv("PUBLISH_AT_UTC", "").strip()
+    if not hhmm or config.PRIVACY != "public":
+        return None
+    from datetime import datetime, timedelta, timezone
+    now = datetime.now(timezone.utc)
+    h, m = (int(x) for x in hhmm.split(":"))
+    at = now.replace(hour=h, minute=m, second=0, microsecond=0)
+    return at.strftime("%Y-%m-%dT%H:%M:%SZ") if at - now >= timedelta(minutes=15) else None
+
+
 def upload(video: Path, title: str, description: str, tags: list[str]) -> str:
+    publish_at = _publish_at()
     body = {
         "snippet": {
             "title": title[:100],
@@ -43,6 +56,10 @@ def upload(video: Path, title: str, description: str, tags: list[str]) -> str:
             "containsSyntheticMedia": config.DECLARE_SYNTHETIC,
         },
     }
+    if publish_at:  # uploaded private, YouTube makes it public at the set time
+        body["status"]["privacyStatus"] = "private"
+        body["status"]["publishAt"] = publish_at
+        print(f"    scheduled to go public at {publish_at}")
     request = _youtube().videos().insert(
         part="snippet,status", body=body,
         media_body=MediaFileUpload(str(video), mimetype="video/mp4", resumable=True, chunksize=8 << 20),

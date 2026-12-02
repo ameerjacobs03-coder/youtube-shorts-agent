@@ -106,7 +106,7 @@ def run(upload_video: bool = True, history: dict | None = None, niche: str | Non
     if story:
         print("3/6 Making AI scene pictures...")
         clips, credits = series.make_scenes(s, work / "scenes"), [{"site": "AI", "by": "AI-generated scenes"}]
-        label = f"{s['series_name']} - Part {s['part']}"
+        label = "Scary story"
     else:
         print("3/6 Downloading background clips...")
         clips, credits = download_clips(s["footage_queries"], work, used)
@@ -153,7 +153,7 @@ def run(upload_video: bool = True, history: dict | None = None, niche: str | Non
         if upload_video:
             series.record_part(series_state, s, entry.get("youtube_id"))
             series.save_series(series_state)
-            PLAYLIST_QUEUE.append((s["series_name"], entry.get("youtube_id")))
+            PLAYLIST_QUEUE.append(("Scary Stories", entry.get("youtube_id")))  # one playlist for all full stories
     history["videos"].append(entry)
     history["used_clip_ids"] = sorted(used)[-3000:]
     if upload_video:

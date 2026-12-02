@@ -17,8 +17,8 @@ HISTORY_FILE = DATA_DIR / "history.json"
 # "dark facts" categories (the strange, eerie and unexplained side of the real world).
 # Change it here or set the NICHE / MIX repo variables.
 NICHE = os.getenv("NICHE", "mix")
-STORIES_PER_DAY = int(os.getenv("STORIES_PER_DAY", "4"))  # spooky story parts in each day's batch (Ameer: 4 stories + 2 dark facts, 2026-11-30)
-MIX = [n.strip() for n in os.getenv("MIX", "mysteries,legends,history,survival,ocean,space").split(",") if n.strip()]
+STORIES_PER_DAY = int(os.getenv("STORIES_PER_DAY", "2"))  # Ameer 2026-12-02: 2 full stories + 2 history + 2 pets a day (pet trial)
+MIX = [n.strip() for n in os.getenv("MIX", "history,pets").split(",") if n.strip()]
 
 NICHES = {
     "facts": {
@@ -99,6 +99,15 @@ NICHES = {
         "tags": ["human body", "body facts", "brain facts", "science", "shorts"],
         "footage_hint": "human eye closeup, heartbeat, brain, running, dna, skin closeup",
         "voice": "en-US-AndrewNeural",
+    },
+    "pets": {
+        "label": "Pet fact",
+        "description": "surprising, true facts about pets people keep: cats, dogs, rabbits, horses, "
+        "parrots and other pet birds, hamsters, guinea pigs, sugar gliders, fish, turtles. Only well "
+        "documented facts (vets, studies); no health or feeding advice that could hurt a pet",
+        "tags": ["pets", "pet facts", "cats", "dogs", "animals", "shorts"],
+        "footage_hint": "cat, dog, puppy, kitten, rabbit, horse, parrot, hamster",
+        "voice": "en-US-GuyNeural",
     },
     "animals": {
         "label": "Animal fact",

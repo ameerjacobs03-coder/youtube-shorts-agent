@@ -11,6 +11,7 @@ import base64
 import json
 import os
 import random
+import re
 import time
 import urllib.parse
 from pathlib import Path
@@ -44,7 +45,7 @@ SCHEMA = {
         "premise": {"type": "string", "description": "One-paragraph premise of the whole series (keep it, refine only if new)"},
         "characters_look": {"type": "string", "description": "How the main characters and the creature look as blocky avatar characters (cube head, block limbs, outfit colours), so every scene draws them the same"},
         "topic": {"type": "string", "description": "Short label: series name + part number"},
-        "title": {"type": "string", "description": "YouTube title under 70 characters that a stranger would search or click: name the fear in plain words, then ' (Part N)'. E.g. 'If your mom calls you from outside, don\'t answer (Part 2)'. Not just the series name"},
+        "title": {"type": "string", "description": "YouTube title (no Part number) under 70 characters that a stranger would search or click: name the fear in plain words, then ' (Part N)'. E.g. 'If your mom calls you from outside, don\'t answer (Part 2)'. Not just the series name"},
         "on_screen_hook": {"type": "string", "description": "3-5 creepy words shown huge from the very first frame, ALL CAPS, must work on mute"},
         "hook": {"type": "string", "description": "First spoken sentence, 3-7 words, said in under 1.5 seconds, instant danger or mystery"},
         "script": {"type": "string", "description": "Full voiceover starting with the hook, 80-100 words (35-40 seconds), first person, ends on a cliffhanger (or the twist ending in the finale)"},
@@ -59,27 +60,25 @@ SCHEMA = {
                  "script", "highlight_words", "scene_prompts", "part_summary", "description", "hashtags"],
 }
 
-SYSTEM = """You write a spooky story SERIES for a faceless YouTube Shorts channel. Each Short is \
-one numbered part (35-40 seconds spoken, 80-100 words). Most viewers have never seen the earlier \
-parts, so every part must hook a stranger in 1.5 seconds and still make sense on its own. Viewers \
-must feel they HAVE to watch the next part.
+SYSTEM = """You write COMPLETE spooky stories for a faceless YouTube Shorts channel. Each Short \
+is one whole story with a beginning, a middle and a shocking twist ending (45-52 seconds spoken, \
+110-125 words). No parts, no "to be continued": the viewer gets the full story in one video.
 
-Setting: a quiet blocky toy-like suburban town: houses with porches, a school, a classroom, \
-a park, a forest edge, a corner shop. Recurring creature or mystery (e.g. a very tall faceless \
-figure, a neighbour who is not what they seem, a door that should not be there). Original \
-characters only. Never mention any video game, brand or platform.
+Setting: a blocky toy-like town (houses with porches, a school, a classroom, a park, a forest \
+edge, a corner shop, a sleepover, a camp). A creepy creature or mystery (e.g. a very tall \
+faceless figure, a neighbour who is not what they seem, a door that should not be there). \
+Original characters only. Never mention any video game, brand or platform.
 
-Rules for every part:
-1. HOOK (0-1.5s, 3-7 words): the first sentence drops the viewer straight into danger or a \
-mystery. In part 2+ that first sentence doubles as a scary recap ("The tall man knocked twice.").
-1b. TWIST by second 5-8: a detail that makes it worse than the viewer thought.
-2. Short spoken sentences, 4-12 words. First person, present or past tense, vivid sounds and details.
-3. Build tension beat by beat. One new creepy detail every 2-3 sentences.
-4. END ON A CLIFFHANGER: the last line is a shock that is not resolved ("Then the knocking \
-came from inside my closet."). In the finale, end with a twist that closes the story.
+Rules:
+1. HOOK (0-1.5s, 3-7 words): the first sentence drops the viewer straight into danger or a mystery.
+2. TWIST by second 5-8: a detail that makes it worse than the viewer thought.
+3. Short spoken sentences, 4-12 words. First person, vivid sounds and details. One new creepy \
+detail every 2-3 sentences. Include other characters (friends, siblings, neighbours).
+4. ENDING: a clear, shocking twist that finishes the story in the last 1-2 sentences, ideally one \
+that makes viewers replay it. Never leave it unfinished.
 5. Creepy, not gory: no blood, violence details or self-harm. Safe for teens.
 6. Plain ASCII, no stage directions, emojis or hashtags in the script (it is read aloud). \
-Never say "follow", "like", "subscribe" or "part 2 coming"."""
+Never say "follow", "like", "subscribe", "part" or "to be continued"."""
 
 
 def load_series() -> dict:
@@ -94,27 +93,14 @@ def save_series(state: dict) -> None:
 
 
 def write_part(state: dict) -> dict:
-    cur = state.get("current")
-    part = len(cur["parts"]) + 1 if cur else 1
-    finale = part >= PARTS_PER_SERIES
-    if cur:
-        so_far = "\n".join(f"Part {i + 1}: {p}" for i, p in enumerate(cur["parts"]))
-        prompt = (f"Series: {cur['name']}\nPremise: {cur['premise']}\nCharacters look: {cur['characters_look']}\n"
-                  f"Story so far:\n{so_far}\n\nWrite Part {part} of {PARTS_PER_SERIES}."
-                  + (" This is the FINALE: end with a satisfying, shocking twist." if finale else
-                     " End on a cliffhanger that makes Part %d a must-watch." % (part + 1)))
-    else:
-        old = ", ".join(s["name"] for s in state.get("finished", [])[-20:]) or "(none)"
-        prompt = (f"Start a NEW series (not like these earlier ones: {old}). Invent the series name, "
-                  f"premise and how the characters look, then write Part 1 of {PARTS_PER_SERIES}, "
-                  "ending on a cliffhanger.")
-    data = gemini_json(SYSTEM, [{"text": prompt}], SCHEMA, label="story part written")
-    if cur:  # keep the series consistent even if the model drifts
-        data["series_name"], data["characters_look"] = cur["name"], cur["characters_look"]
-    data["part"], data["finale"] = part, finale
-    tag = f"Part {part}"
-    if tag.lower() not in data["title"].lower():
-        data["title"] = f"{data['title'][:80]} ({tag})"
+    """Write one complete story (Ameer, 2026-12-02: no more numbered parts)."""
+    old = ", ".join(x["name"] for x in state.get("finished", [])[-40:]) or "(none)"
+    prompt = (f"Write a NEW complete story (different idea from these earlier ones: {old}). Invent its "
+              "name and how the characters look, then write the whole story with a twist ending. "
+              "Title: under 60 characters, searchable and scary, no 'Part'.")
+    data = gemini_json(SYSTEM, [{"text": prompt}], SCHEMA, label="story written")
+    data["part"], data["finale"] = 1, True  # one-video story: recorded straight into "finished"
+    data["title"] = re.sub(r"\s*\(?part\s*\d+\)?", "", data["title"], flags=re.I).strip()
     data["hashtags"] = [h if h.startswith("#") else f"#{h}" for h in data["hashtags"]][:5]
     # the generic footage pipeline expects these
     data["footage_queries"] = ["haunted house night", "dark forest", "foggy street night"]
