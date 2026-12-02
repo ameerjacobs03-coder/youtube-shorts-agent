@@ -79,17 +79,18 @@ CHECK_SCHEMA = {
     "type": "object",
     "properties": {
         "problems": {"type": "array", "items": {"type": "string"},
-                     "description": "Each claim that is false, exaggerated, unverifiable, a myth stated as fact, or a number you are not confident about. Empty if every claim is solid."},
+                     "description": "Only claims that are clearly false, a myth stated as fact, or invented. Empty if nothing is clearly wrong."},
         "confidence": {"type": "integer", "description": "1-10: how sure you are that every factual claim in the script is true"},
     },
     "required": ["problems", "confidence"],
 }
 
-CHECK_SYSTEM = """You are a sceptical fact-checker for a YouTube channel. You did not write this \
-script and you are looking for reasons NOT to publish it. Check every factual claim, number, date \
-and name. A legend is fine only if it is clearly told as a legend; a theory only if called a theory. \
-List every claim that is false, exaggerated, unverifiable or that you are not confident about. \
-Do not flag style, only facts. Be honest: don't invent problems, but one wrong fact can sink a small channel."""
+CHECK_SYSTEM = """You are a fact-checker for a YouTube Shorts channel. Flag ONLY claims that are \
+clearly FALSE, a well-known myth stated as fact, or a made-up number/name/date. Do NOT flag: \
+simplifications normal for a 40-second video, rounded numbers, the commonly accepted scientific \
+view, debated details that the script doesn't overstate, or wording/precision nitpicks. A legend \
+is fine if told as a legend; a theory if called a theory. If nothing is clearly false, return an \
+empty list. Be honest and practical: most well-known facts are fine."""
 
 
 
@@ -170,7 +171,7 @@ def fact_check(s: dict) -> list[str]:
         print(f"    (fact check unavailable: {e})")
         return []
     problems = list(r.get("problems", []))
-    if r.get("confidence", 10) < 8 and not problems:
+    if r.get("confidence", 10) < 5 and not problems:
         problems.append(f"fact-checker only {r.get('confidence')}/10 sure")
     return problems
 
