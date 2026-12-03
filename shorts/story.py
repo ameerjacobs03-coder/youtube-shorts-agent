@@ -198,6 +198,6 @@ def make_scenes(s: dict, folder: Path) -> list[Path]:
             print(f"    scene {k + 1}: ok")
         else:
             print(f"    scene {k + 1}: no picture")
-    if len(scenes) < 6:
+    if len(scenes) < 4:
         raise ScenesFailed(f"only {len(scenes)} scene pictures could be made")
     return scenes

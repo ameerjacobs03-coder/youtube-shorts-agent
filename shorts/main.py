@@ -113,6 +113,8 @@ def run(upload_video: bool = True, history: dict | None = None, niche: str | Non
     if story:
         print("3/6 Making AI scene pictures...")
         clips, credits = series.make_scenes(s, work / "scenes"), [{"site": "AI", "by": "AI-generated scenes"}]
+        if len(clips) < 8:  # picture site was slow: show each scene twice in a row (zoom in, then a different move)
+            clips = [c for c in clips for _ in (0, 1)]
         label = "Scary story"
     else:
         print("3/6 Downloading background clips...")
