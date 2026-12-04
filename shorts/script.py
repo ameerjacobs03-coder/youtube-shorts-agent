@@ -201,7 +201,10 @@ def write_script(recent_topics: list[str], winners: list[str] | None = None) -> 
         + best +
         f"Topics already covered (do NOT repeat these or close variations):\n{avoid}\n\n"
         f"Hook style for this one: {random.choice(HOOK_STYLES)}.\n"
-        "Pick a new, genuinely surprising topic and write the next Short."
+        "Pick a new, genuinely surprising topic about something viewers already know (a famous place, "
+        "game, animal, planet, everyday thing) with a twist they don't. Titles that worked best for us: "
+        "'You have been ... wrong', 'You can survive ...', 'How much does ... weigh?', '... is older than you think', "
+        "'Where was ... actually ...?'. Write the next Short."
     )
     if os.getenv("ANTHROPIC_API_KEY"):
         data = _ask_claude(prompt)

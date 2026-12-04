@@ -18,7 +18,10 @@ HISTORY_FILE = DATA_DIR / "history.json"
 # Change it here or set the NICHE / MIX repo variables.
 NICHE = os.getenv("NICHE", "mix")
 STORIES_PER_DAY = int(os.getenv("STORIES_PER_DAY", "2"))  # Ameer 2026-12-02: 2 full stories + 2 history + 2 pets a day (pet trial)
-MIX = [n.strip() for n in os.getenv("MIX", "history,pets").split(",") if n.strip()]
+PETS_PER_DAY = int(os.getenv("PETS_PER_DAY", "2"))  # pet trial until Ameer says stop
+# Categories with a Short over 200 views (Studio, 4 Dec; Ameer: lean to those):
+# stats.niche_weights() picks the ones with more views more often.
+MIX = [n.strip() for n in os.getenv("MIX", "gaming,ocean,facts,legends,survival,tech,human_body,space,history").split(",") if n.strip()]
 
 NICHES = {
     "facts": {

@@ -54,6 +54,10 @@ def pick_niche(history: dict) -> str:
     # e.g. 4 stories + 2 regular -> story, regular, story, story, regular, story
     if not STORY_OFF and stories < s_target and (regular >= r_target or stories * r_target <= regular * s_target):
         return "spooky_story"
+    pets = sum(1 for v in posted if v.get("niche") == "pets")
+    if config.PETS_PER_DAY and pets < config.PETS_PER_DAY and pets <= regular - pets:
+        return "pets"  # pet trial (Ameer 2026-12-02): fixed pet slots, taking turns with the top categories
+    mix = [n for n in mix if n != "pets"] or mix
     recent = [v.get("niche") for v in history["videos"] if v.get("niche") in mix][-(len(mix) // 2):]
     fresh = [n for n in mix if n not in recent] or mix
     weights = stats.niche_weights(fresh)
