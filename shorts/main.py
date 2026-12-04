@@ -38,35 +38,86 @@ STORY_OFF = False  # set when story parts keep failing in this batch (e.g. image
 PLAYLIST_QUEUE: list[tuple[str, str]] = []  # (series, video id) added to playlists after the batch
 
 
+BLOCKY_OFF = False  # set when the blocky queue is empty or failing in this batch
+
+
 def pick_niche(history: dict) -> str:
-    """Fixed niche, or for "mix": STORIES_PER_DAY spooky story parts a day, spread evenly between
-    regular videos from a category in MIX that wasn't used in the last few videos (categories
-    whose Shorts get more views are picked a bit more often, see stats.py)."""
+    """Fixed niche, or for "mix" (Ameer 2026-12-04): BLOCKY_PER_DAY ready-made blocky stories from the queue,
+    then an even split between the MIX categories (2 facts + 2 gaming), plus the older optional
+    story/pet slots (both 0 by default now)."""
     if MODE != "mix":
         return MODE
     mix = [n for n in config.MIX if n in config.NICHES] or ["facts"]
     today = datetime.now(timezone.utc).strftime("%Y%m%d")
     posted = [v for v in history["videos"] if v.get("youtube_id") and v["date"].startswith(today)]
-    stories = sum(1 for v in posted if v.get("niche") == "spooky_story")
-    regular = len(posted) - stories
+    count = lambda niche: sum(1 for v in posted if v.get("niche") == niche)  # noqa: E731
+    if not BLOCKY_OFF and count("blocky") < config.BLOCKY_PER_DAY:
+        return "blocky"
+    stories = count("spooky_story")
+    regular = len(posted) - stories - count("blocky")
     s_target = config.STORIES_PER_DAY
-    r_target = max(config.VIDEOS_PER_RUN - s_target, 1)
-    # e.g. 4 stories + 2 regular -> story, regular, story, story, regular, story
-    if not STORY_OFF and stories < s_target and (regular >= r_target or stories * r_target <= regular * s_target):
+    r_target = max(config.VIDEOS_PER_RUN - s_target - config.BLOCKY_PER_DAY, 1)
+    if s_target and not STORY_OFF and stories < s_target and (regular >= r_target or stories * r_target <= regular * s_target):
         return "spooky_story"
-    pets = sum(1 for v in posted if v.get("niche") == "pets")
+    pets = count("pets")
     if config.PETS_PER_DAY and pets < config.PETS_PER_DAY and pets <= regular - pets:
-        return "pets"  # pet trial (Ameer 2026-12-02): fixed pet slots, taking turns with the top categories
+        return "pets"
     mix = [n for n in mix if n != "pets"] or mix
-    recent = [v.get("niche") for v in history["videos"] if v.get("niche") in mix][-(len(mix) // 2):]
-    fresh = [n for n in mix if n not in recent] or mix
-    weights = stats.niche_weights(fresh)
-    return random.choices(fresh, weights=[weights[n] for n in fresh])[0]
+    # even split: the category with the fewest Shorts today goes next (ties: the one used least recently)
+    least = min(count(n) for n in mix)
+    fresh = [n for n in mix if count(n) == least]
+    last = {v.get("niche"): i for i, v in enumerate(history["videos"])}
+    return min(fresh, key=lambda n: last.get(n, -1))
+
+
+def run_blocky(upload_video: bool, history: dict) -> dict:
+    """Post the oldest ready-made blocky Short from the queue (made and checked on Ameer's PC)."""
+    from . import blocky
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    work = config.OUT_DIR / stamp
+    work.mkdir(parents=True, exist_ok=True)
+    done = {v.get("queue_name") for v in history["videos"] if v.get("queue_name")}
+    got = blocky.take(work, skip=done)
+    if not got:
+        raise QueueEmpty("the blocky queue is empty")
+    meta, mp4, item = got
+    print(f"Category this run: blocky\n    Queued: {item['name']}\n    Title: {meta['title']}")
+    hashtags = meta.get("hashtags", [])
+    description = (f"{meta.get('description', '')}\n\n{' '.join(hashtags)} #shorts\n\n"
+                   "A fictional story. Animation: original blocky 3D characters. Voiceover: AI-generated.")
+    tags = config.NICHES["blocky"]["tags"] + [h.lstrip("#") for h in hashtags]
+    entry = {"date": stamp, "topic": meta.get("topic", meta["title"]), "title": meta["title"], "niche": "blocky",
+             "queue_name": item["name"]}
+    if upload_video:
+        from .upload import upload
+        print("Uploading to YouTube...")
+        entry["youtube_id"] = upload(mp4, meta["title"], description, tags)
+        print(f"    Live: https://youtube.com/shorts/{entry['youtube_id']}")
+        history["videos"].append(entry)
+        save_history(history)  # saved before anything else can fail, so it is never posted twice
+        try:
+            blocky.remove(item)
+        except Exception as e:  # noqa: BLE001
+            print(f"    !! could not remove it from the queue: {e}")
+        shutil.rmtree(work, ignore_errors=True)
+        left = len(blocky.queued())
+        print(f"    {left} blocky Shorts left in the queue" + ("  !! REFILL SOON" if left < 2 * config.BLOCKY_PER_DAY else ""))
+    else:
+        global BLOCKY_OFF
+        print(f"Skipped upload (--no-upload); {item['name']} stays in the queue.")
+        BLOCKY_OFF = True  # a test run shows one blocky Short, then the regular ones
+    return entry
+
+
+class QueueEmpty(Exception):
+    pass
 
 
 def run(upload_video: bool = True, history: dict | None = None, niche: str | None = None) -> dict:
     history = history if history is not None else load_history()
     niche = niche or pick_niche(history)
+    if niche == "blocky":
+        return run_blocky(upload_video, history)
     config.NICHE = niche
     if not os.getenv("VOICE"):
         config.VOICE = config.NICHES[niche]["voice"]
@@ -178,7 +229,7 @@ def run(upload_video: bool = True, history: dict | None = None, niche: str | Non
 
 def run_batch(count: int, upload_video: bool) -> None:
     """Make several different Shorts in one go; categories take turns between them."""
-    global STORY_OFF
+    global STORY_OFF, BLOCKY_OFF
     history = load_history()
     if upload_video and os.getenv("GITHUB_EVENT_NAME") == "schedule":
         now = datetime.now(timezone.utc)
@@ -218,6 +269,12 @@ def run_batch(count: int, upload_video: bool) -> None:
                 print(f"!! Reviewer rejected attempt {attempt} of {config.REVIEW_ATTEMPTS}, making a new one")
             except Exception as e:  # noqa: BLE001 - one bad video shouldn't stop the rest
                 print(f"!! Short failed: {type(e).__name__}: {e}")
+                if niche == "blocky":
+                    # queue empty or download failed: no more blocky Shorts this batch, make a regular one
+                    BLOCKY_OFF = True
+                    niche = pick_niche(history)
+                    print(f"   switching this slot to {niche}")
+                    continue
                 if type(e).__name__ == "ScenesFailed":
                     # picture sites are down: no more stories this batch, make a regular video now
                     STORY_OFF = True

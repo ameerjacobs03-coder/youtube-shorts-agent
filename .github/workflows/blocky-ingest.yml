@@ -1,0 +1,47 @@
+name: Add blocky Shorts to the queue
+
+# Blocky-character Shorts are rendered on Ameer's PC. To queue them, push <name>.mp4 + <name>.json files
+# into blocky-inbox/ on any branch: this moves them into the "blocky-queue" release (which the daily robot
+# posts from, 2 a day) and then removes them from the branch again so videos never pile up in git.
+
+on:
+  push:
+    paths: ["blocky-inbox/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: blocky-ingest
+  cancel-in-progress: false
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Move the videos into the blocky-queue release
+        run: |
+          shopt -s nullglob
+          files=(blocky-inbox/*.mp4 blocky-inbox/*.json)
+          [ ${#files[@]} -gt 0 ] || { echo "Nothing in blocky-inbox/"; exit 0; }
+          for f in blocky-inbox/*.mp4; do
+            [ -f "${f%.mp4}.json" ] || { echo "!! ${f} has no matching .json (title etc.)"; exit 1; }
+            python3 -c "import json,sys; d=json.load(open(sys.argv[1])); assert d['title']" "${f%.mp4}.json"
+          done
+          gh release view blocky-queue >/dev/null 2>&1 || gh release create blocky-queue --prerelease \
+            --title "Blocky Shorts queue" \
+            --notes "Ready-made blocky story Shorts waiting to be posted (2 a day). The robot deletes each one after it is uploaded."
+          gh release upload blocky-queue "${files[@]}" --clobber
+          echo "Queue now:"; gh release view blocky-queue --json assets --jq '.assets[].name'
+
+      - name: Remove them from the branch
+        run: |
+          git rm -q -r blocky-inbox
+          git config user.name "shorts-bot"
+          git config user.email "shorts-bot@users.noreply.github.com"
+          git commit -qm "Moved blocky Shorts into the queue" && git push
