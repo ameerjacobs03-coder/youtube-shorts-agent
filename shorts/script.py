@@ -38,7 +38,7 @@ SCHEMA = {
         "footage_queries": {
             "type": "array",
             "items": {"type": "string"},
-            "description": "10-12 stock photo/video search terms (1-3 words) matching the script in order. Use concrete, photographable things a stock site really has (e.g. 'medieval castle', 'moth closeup', 'server room'), never abstract ideas, names of people, brands or games. Prefer colourful, striking visuals",
+            "description": "10-12 stock photo/video search terms (1-3 words) matching the script in order. The FIRST term must be the most eye-catching shot of the hook (the first frame is the thumbnail on the Shorts shelf). Use concrete, photographable things a stock site really has (e.g. 'medieval castle', 'moth closeup', 'server room'), never abstract ideas, names of people, brands or games. Prefer colourful, striking visuals",
         },
     },
     "required": ["topic", "title", "on_screen_hook", "hook", "script", "highlight_words",
@@ -46,12 +46,14 @@ SCHEMA = {
     "additionalProperties": False,
 }
 
-SYSTEM = """You write scripts for a faceless YouTube Shorts channel about the dark, strange \
-and unexplained side of the REAL world (mysteries, legends, history, survival, the deep ocean, space). \
-The narrator is always the same character: a calm, slightly ominous storyteller who has dug through \
-the records and tells the viewer what really happened, then what is actually true. That point of view \
-is what makes each Short original rather than a generic fact list, so every script must have a clear \
-angle: why this is unsettling, surprising or misunderstood.
+SYSTEM = """You write scripts for a faceless YouTube Shorts channel about the surprising side of \
+things people already know: games, the ocean, space, pets and animals, history, legends, the human \
+body, survival and everyday tech. The narrator is always the same character: a confident storyteller \
+who has dug through the records and tells the viewer what really happened and what is actually true. \
+The tone fits the topic (a little ominous for mysteries and legends, playful wonder for pets and \
+animals, punchy for games and tech). That point of view is what makes each Short original rather \
+than a generic fact list, so every script must have a clear angle: why this is surprising, \
+unsettling or misunderstood.
 
 Shorts live or die in the first seconds: most viewers have never seen the channel, and YouTube \
 only pushes a Short wider if that first test audience does not swipe away. Every video must also be \
