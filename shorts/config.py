@@ -17,11 +17,13 @@ HISTORY_FILE = DATA_DIR / "history.json"
 # "dark facts" categories (the strange, eerie and unexplained side of the real world).
 # Change it here or set the NICHE / MIX repo variables.
 NICHE = os.getenv("NICHE", "mix")
-STORIES_PER_DAY = int(os.getenv("STORIES_PER_DAY", "2"))  # Ameer 2026-12-02: 2 full stories + 2 history + 2 pets a day (pet trial)
-PETS_PER_DAY = int(os.getenv("PETS_PER_DAY", "2"))  # pet trial until Ameer says stop
+STORIES_PER_DAY = int(os.getenv("STORIES_PER_DAY", "0"))  # AI-picture scary stories: replaced by blocky Shorts (Ameer 2026-12-04)
+PETS_PER_DAY = int(os.getenv("PETS_PER_DAY", "0"))  # pet trial ended 2026-12-04 (Ameer: 2 facts + 2 gaming + 2 blocky)
+BLOCKY_PER_DAY = int(os.getenv("BLOCKY_PER_DAY", "2"))  # ready-made blocky story Shorts from the queue (see blocky.py)
+BLOCKY_RELEASE = os.getenv("BLOCKY_RELEASE", "blocky-queue")  # GitHub release whose assets are the queue
 # Categories with a Short over 200 views (Studio, 4 Dec; Ameer: lean to those):
 # stats.niche_weights() picks the ones with more views more often.
-MIX = [n.strip() for n in os.getenv("MIX", "gaming,ocean,facts,legends,survival,tech,human_body,space,history").split(",") if n.strip()]
+MIX = [n.strip() for n in os.getenv("MIX", "facts,gaming").split(",") if n.strip()]
 
 NICHES = {
     "facts": {
@@ -158,6 +160,13 @@ NICHES = {
         "and a twist ending (clearly fiction, never presented as real events)",
         "tags": ["story", "short story", "plot twist", "shorts"],
         "footage_hint": "moody, rain, night city, forest, road",
+        "voice": "en-US-ChristopherNeural",
+    },
+    "blocky": {
+        "label": "",
+        "description": "ready-made blocky-character story Shorts from the queue (made on Ameer's PC)",
+        "tags": ["animation", "story", "funny", "3d animation", "shorts"],
+        "footage_hint": "",
         "voice": "en-US-ChristopherNeural",
     },
     "spooky_story": {
