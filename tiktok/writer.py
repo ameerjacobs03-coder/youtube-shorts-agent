@@ -12,7 +12,7 @@ SCHEMA = {
     "properties": {
         "topic": {"type": "string", "description": "Short label for this idea, used to avoid repeats"},
         "on_screen_hook": {"type": "string", "description": "2-5 punchy words shown huge for the first 2 seconds, works on mute"},
-        "script": {"type": "string", "description": "The whole voiceover, 28-45 words (10-17 seconds). The first sentence is the spoken hook (3-7 words)"},
+        "script": {"type": "string", "description": "The whole voiceover, 26-38 words (10-15 seconds). The first sentence is the spoken hook (3-7 words)"},
         "highlight_words": {"type": "array", "items": {"type": "string"}, "description": "3-6 single key words from the script to colour"},
         "end_line": {"type": "string", "description": "2-5 word line for the end card under the brand name, e.g. 'Max your skin.'"},
         "caption": {"type": "string", "description": "TikTok caption: one short line with a question or tip, then 'Shop at ascendlab.co.za (link in bio)'. No hashtags here"},
@@ -40,6 +40,13 @@ and easy to take. They are not medicines.
 
 Fact sheet:
 {brand.FACT_SHEET}
+Hooks decide everything: most people swipe within 2 seconds. The hook (spoken and on screen) must create \
+tension or curiosity with something concrete and a little surprising, never a plain question like "What is X?". \
+Good examples (don't copy them word for word): "Your serum should be blue.", "Salmon DNA. On your face.", \
+"Stop putting retinol on in the morning.", "Your under-eyes are telling on you.", "This is why your scalp \
+routine isn't working.", "POV: 7am lecture, 4 hours of sleep.". The on-screen hook can differ from the spoken one \
+but must make the same promise.
+
 Structure: hook sentence first (3-7 words, no greeting, no "did you know"), then 2-4 short punchy \
 sentences, then a closing line that names the product. Plain spoken English, a South African viewer, \
 "you". Never say "link in bio", "follow" or "like". Plain ASCII punctuation, no emojis, no hashtags in \
@@ -74,8 +81,8 @@ def check(data: dict, product: dict) -> list[str]:
     text = " ".join([data["script"], data["on_screen_hook"], data["end_line"], data["caption"]])
     problems = [f"banned word: {w}" for w in banned_hits(text)]
     words = len(data["script"].split())
-    if not 24 <= words <= 52:
-        problems.append(f"script is {words} words, needs 28-45")
+    if not 22 <= words <= 44:
+        problems.append(f"script is {words} words, needs 26-38")
     r = gemini_json(CHECK_SYSTEM, [{"text": f"Fact sheet:\n{brand.FACT_SHEET}\nProduct: {product['name']}\n\n"
                                             f"Ad:\n{json.dumps({k: data[k] for k in ('on_screen_hook', 'script', 'end_line', 'caption')})}"}],
                     CHECK_SCHEMA, temperature=0.1, label="claims checked")

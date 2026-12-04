@@ -8,7 +8,9 @@ sound if he likes and posts. TikTok allows at most 5 drafts waiting in the inbox
 so the daily workflow sends 3 in the morning and 3 in the afternoon.
 """
 import argparse
+import base64
 import json
+import subprocess
 import random
 import shutil
 import traceback
@@ -66,15 +68,52 @@ def _get(url: str, path: Path) -> Path | None:
         return None
 
 
+LOOK_SCHEMA = {"type": "object", "properties": {"ok": {"type": "boolean"}, "reason": {"type": "string"}},
+               "required": ["ok", "reason"]}
+LOOK_SYSTEM = """You pick stock footage for a premium skincare brand's TikToks (dark, clean, modern look). \
+Say ok only if the frame is a clean, good-looking shot that clearly fits a skincare, haircare or self-care \
+routine: serum or oil drops, droppers, bottles, cream or gel textures, water drops, splashes or mist, a \
+bathroom or vanity shelf, hands applying a product, skin or hair close-ups, eye patches, rosemary, coffee \
+for a morning routine. Reject anything else: holiday or seasonal decoration, unrelated food, landscapes, \
+people doing unrelated things, visible text, logos or watermarks, blurry or ugly frames, anything medical, \
+gloomy or a before-and-after comparison."""
+
+# extra search terms that usually return on-brand shots
+SAFE_QUERIES = ["serum drop", "cosmetic cream texture", "water drop macro", "skincare products",
+                "dropper bottle", "face mist", "bathroom shelf", "water splash slow motion"]
+
+
+def looks_right(clip: Path, product: dict) -> bool:
+    frame = clip.with_suffix(".jpg")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", "1", "-i", str(clip), "-frames:v", "1",
+                    "-vf", "scale=360:-2", str(frame)], check=False)
+    if not frame.exists():
+        return False
+    try:
+        r = writer.gemini_json(LOOK_SYSTEM, [
+            {"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(frame.read_bytes()).decode()}},
+            {"text": f"Video about: {product['name']}. Does this frame fit?"}], LOOK_SCHEMA, temperature=0.1,
+            label="clip checked")
+    except Exception as e:  # noqa: BLE001 - checker down: keep only clips from the safe search terms
+        print(f"    (clip check unavailable: {e})")
+        return False
+    if not r.get("ok"):
+        print(f"    clip rejected: {r.get('reason', '')[:120]}")
+    return bool(r.get("ok"))
+
+
 def gather(product_key: str, data: dict, folder: Path, used: set[str]) -> tuple[list[Path], Path | None, list[dict]]:
     p = brand.PRODUCTS[product_key]
     photos = [x for i, u in enumerate(p["images"]) if (x := _get(u, folder / f"product_{i}.webp"))]
+    cat = brand.CATEGORY_IMAGES.get(p["area"])
+    if cat and cat not in p["images"] and (x := _get(cat, folder / "category.webp")):
+        photos.append(x)
     if data.get("angle") == "routine":
         for tag, u in brand.ROUTINE_IMAGES.items():
             if (x := _get(u, folder / f"routine_{tag}.webp")):
                 photos.append(x)
     clips, credits = [], []
-    queries = data["footage_queries"][:6] + random.sample(p["footage"], k=2)
+    queries = data["footage_queries"][:5] + random.sample(p["footage"], k=3) + random.sample(SAFE_QUERIES, k=4)
     for q in queries:
         if len(clips) >= 5:
             break
@@ -83,14 +122,14 @@ def gather(product_key: str, data: dict, folder: Path, used: set[str]) -> tuple[
         except Exception as e:  # noqa: BLE001
             print(f"    clip search failed for {q!r}: {e}")
             continue
-        for c in found[:4]:
+        for c in found[:3]:
             path = folder / f"clip_{len(clips)}.mp4"
             try:
                 footage._download(c["link"], path)
             except requests.RequestException:
                 continue
             used.add(c["id"])
-            if footage._too_dark(path):
+            if footage._too_dark(path) or not looks_right(path, p):
                 path.unlink(missing_ok=True)
                 continue
             clips.append(path)
@@ -100,7 +139,7 @@ def gather(product_key: str, data: dict, folder: Path, used: set[str]) -> tuple[
         raise RuntimeError("no product photos or stock clips")
     # eye-catching texture first, then the product, then alternate
     media, pi, ci = [], 0, 0
-    pattern = ["c", "p", "c", "c", "p", "c", "p", "c"]
+    pattern = ["c", "p", "c", "p", "c", "c", "p", "c", "p", "c"]
     for slot in pattern:
         if slot == "p" and photos:
             media.append(photos[pi % len(photos)]); pi += 1
