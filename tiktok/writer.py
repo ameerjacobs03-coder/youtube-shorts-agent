@@ -61,7 +61,8 @@ CHECK_SCHEMA = {
 CHECK_SYSTEM = """You check short skincare ads for a South African cosmetics store before they are posted. \
 List every problem: a medical or health claim (treats, cures, heals, prevents, fixes a condition), a \
 promised result or before-and-after, a supplement health claim, a fact that is wrong or not in the \
-provided fact sheet, an invented price, discount or number, or anything misleading. Cosmetic wording like \
+provided fact sheet, an invented price, discount or number, anything misleading, or a sentence that is \
+odd, confusing or would sound strange to a viewer (for example advice nobody would follow). Cosmetic wording like \
 "smoother-looking" or "hydrated" is fine. Return an empty list if it is fine."""
 
 

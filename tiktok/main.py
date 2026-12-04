@@ -104,7 +104,7 @@ def looks_right(clip: Path, product: dict) -> bool:
                 {"text": f"Video about: {product['name']}. Does this frame fit?"}]}],
             "generationConfig": {"responseMimeType": "application/json", "temperature": 0.1,
                                  "responseSchema": writer._gemini_schema(LOOK_SCHEMA)}}
-    for model in sconfig.GEMINI_MODELS[:2]:
+    for model in sconfig.GEMINI_MODELS:
         try:
             r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
                               json=body, timeout=60, headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]})

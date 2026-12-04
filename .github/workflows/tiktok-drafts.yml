@@ -64,7 +64,7 @@ jobs:
         run: |
           ARGS=""
           if [ "${{ github.event_name }}" = "push" ]; then
-            ARGS="--count 2 --product ghk_cu_serum,eye_patches --angle ingredient,pov"
+            ARGS="--count 2 --product ghk_cu_serum,eye_patches --angle ingredient,spotlight"
           else
             COUNT="${{ github.event.inputs.count }}"
             ARGS="--count ${COUNT:-3} --product '${{ github.event.inputs.product }}' --angle '${{ github.event.inputs.angle }}'"
