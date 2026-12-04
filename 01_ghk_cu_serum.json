@@ -1,0 +1,58 @@
+{
+  "topic": "GHK-Cu blue colour myth",
+  "on_screen_hook": "That blue isn't dye.",
+  "script": "That blue colour is not dye. GHK-Cu is three amino acids bound to copper, making it naturally blue. Apply GHK-Cu Serum daily for firmer-looking, smoother-looking skin. Just keep retinol for other nights.",
+  "highlight_words": [
+    "dye",
+    "copper",
+    "blue",
+    "firmer-looking",
+    "retinol"
+  ],
+  "end_line": "Max your skin.",
+  "caption": "Ever wondered why copper peptide serum is bright blue? Shop at ascendlab.co.za (link in bio)",
+  "hashtags": [
+    "#copperpeptides",
+    "#ghkcu",
+    "#skincaresouthafrica",
+    "#peptideskincare",
+    "#glowup",
+    "#capetownskincare"
+  ],
+  "footage_queries": [
+    "blue serum dropper",
+    "blue liquid texture",
+    "serum drop pipette",
+    "dropper bottle glass",
+    "liquid ripple macro",
+    "amber glass bottle"
+  ],
+  "angle": "ingredient",
+  "credits": [
+    {
+      "by": "doktorkleinmusic",
+      "site": "Pixabay",
+      "query": "blue liquid texture"
+    },
+    {
+      "by": "doktorkleinmusic",
+      "site": "Pixabay",
+      "query": "liquid ripple macro"
+    },
+    {
+      "by": "Engin_Akyurt",
+      "site": "Pixabay",
+      "query": "serum drop macro"
+    },
+    {
+      "by": "u_qtg17dbg65",
+      "site": "Pixabay",
+      "query": "skincare bottle"
+    },
+    {
+      "by": "u_0m97lsp80x",
+      "site": "Pixabay",
+      "query": "serum drop"
+    }
+  ]
+}
