@@ -1,0 +1,107 @@
+name: AscendLab TikTok drafts
+
+on:
+  schedule:
+    # 6 a day in two batches of 3 (TikTok allows at most 5 drafts waiting in the inbox per 24h).
+    - cron: "41 4 * * *"    # about 06:41 SAST: morning batch
+    - cron: "41 12 * * *"   # about 14:41 SAST: afternoon batch
+  workflow_dispatch:
+    inputs:
+      count:
+        description: "How many videos"
+        default: "3"
+      inbox:
+        description: "Send them to the TikTok inbox? (no = just make them)"
+        type: choice
+        options: ["yes", "no"]
+        default: "yes"
+      product:
+        description: "Products to use, in order (blank = rotate), e.g. ghk_cu_serum,eye_patches"
+        default: ""
+      angle:
+        description: "Video ideas, in order (blank = rotate): spotlight, ingredient, tip, routine, myth, pov"
+        default: ""
+  push:
+    # test videos while this is being built (not posted anywhere)
+    branches: ["claude/project-thread-l8zu8k"]
+    paths: ["tiktok/**", ".github/workflows/tiktok-drafts.yml"]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: tiktok-drafts
+  cancel-in-progress: false
+
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      PYTHONUNBUFFERED: "1"
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+      TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+      TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+      TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Make the videos
+        run: |
+          ARGS=""
+          if [ "${{ github.event_name }}" = "push" ]; then
+            ARGS="--count 2 --product ghk_cu_serum,eye_patches --angle ingredient,pov"
+          else
+            COUNT="${{ github.event.inputs.count }}"
+            ARGS="--count ${COUNT:-3} --product '${{ github.event.inputs.product }}' --angle '${{ github.event.inputs.angle }}'"
+            if [ "${{ github.event.inputs.inbox }}" != "no" ] && [ -n "$TIKTOK_REFRESH_TOKEN" ]; then ARGS="$ARGS --inbox"; fi
+          fi
+          eval python -m tiktok.main $ARGS
+
+      - name: Put test videos on the tiktok-samples branch
+        if: always() && github.event_name == 'push'
+        run: |
+          mkdir -p /tmp/s && cd /tmp/s
+          for d in $GITHUB_WORKSPACE/output/tiktok/*/; do n=$(basename $d); [ -f $d/video.mp4 ] && cp $d/video.mp4 $n.mp4 && cp $d/script.json $n.json && cp $d/caption.txt $n.caption.txt; done
+          cp $GITHUB_WORKSPACE/output/tiktok/captions.md . 2>/dev/null || true
+          ls | grep -q mp4 || exit 0
+          git init -q -b tiktok-samples && git config user.name tiktok-bot && git config user.email tiktok-bot@users.noreply.github.com
+          git add . && git commit -qm "TikTok test videos" && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" tiktok-samples
+
+      - name: Put today's videos and captions on GitHub (backup download + notification)
+        if: always() && github.event_name != 'push'
+        run: |
+          ls output/tiktok/*/video.mp4 >/dev/null 2>&1 || exit 0
+          DAY=$(date -u +%Y-%m-%d)
+          TAG="tiktok-$DAY"
+          mkdir -p /tmp/up && for d in output/tiktok/*/; do n=$(basename $d); cp $d/video.mp4 /tmp/up/$(date -u +%H%M)_$n.mp4; done
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "AscendLab TikToks $DAY" --notes "Videos for $DAY. Captions are in the issue for today."
+          gh release upload "$TAG" /tmp/up/*.mp4 --clobber
+          ISSUE=$(gh issue list --state open --search "TikTok drafts $DAY in:title" --json number --jq '.[0].number')
+          BODY="$(cat output/tiktok/captions.md)
+
+          Videos (backup download): https://github.com/${{ github.repository }}/releases/tag/$TAG"
+          if [ -z "$ISSUE" ]; then gh issue create --title "TikTok drafts $DAY" --body "$BODY"; else gh issue comment "$ISSUE" --body "$BODY"; fi
+
+      - name: Save history
+        if: always() && github.event_name != 'push'
+        run: |
+          git config user.name "tiktok-bot"
+          git config user.email "tiktok-bot@users.noreply.github.com"
+          git add -A data/
+          git commit -m "TikTok drafts made" || exit 0
+          git pull --rebase --autostash && git push
