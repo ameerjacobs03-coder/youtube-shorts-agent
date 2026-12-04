@@ -10,6 +10,7 @@ so the daily workflow sends 3 in the morning and 3 in the afternoon.
 import argparse
 import base64
 import json
+import os
 import subprocess
 import random
 import shutil
@@ -83,23 +84,41 @@ SAFE_QUERIES = ["serum drop", "cosmetic cream texture", "water drop macro", "ski
                 "dropper bottle", "face mist", "bathroom shelf", "water splash slow motion"]
 
 
+CHECKS = {"left": 12, "down": False}  # Gemini free tier is shared with the YouTube robot: keep this cheap
+
+
 def looks_right(clip: Path, product: dict) -> bool:
+    """One quick Gemini look at a frame. If Gemini is busy or out of quota, stop using stock clips for
+    this run (the video then uses only product photos) instead of waiting on retries."""
+    if CHECKS["down"] or CHECKS["left"] <= 0:
+        return False
+    CHECKS["left"] -= 1
     frame = clip.with_suffix(".jpg")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", "1", "-i", str(clip), "-frames:v", "1",
                     "-vf", "scale=360:-2", str(frame)], check=False)
     if not frame.exists():
         return False
-    try:
-        r = writer.gemini_json(LOOK_SYSTEM, [
-            {"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(frame.read_bytes()).decode()}},
-            {"text": f"Video about: {product['name']}. Does this frame fit?"}], LOOK_SCHEMA, temperature=0.1,
-            label="clip checked")
-    except Exception as e:  # noqa: BLE001 - checker down: keep only clips from the safe search terms
-        print(f"    (clip check unavailable: {e})")
-        return False
-    if not r.get("ok"):
-        print(f"    clip rejected: {r.get('reason', '')[:120]}")
-    return bool(r.get("ok"))
+    body = {"systemInstruction": {"parts": [{"text": LOOK_SYSTEM}]},
+            "contents": [{"role": "user", "parts": [
+                {"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(frame.read_bytes()).decode()}},
+                {"text": f"Video about: {product['name']}. Does this frame fit?"}]}],
+            "generationConfig": {"responseMimeType": "application/json", "temperature": 0.1,
+                                 "responseSchema": writer._gemini_schema(LOOK_SCHEMA)}}
+    for model in sconfig.GEMINI_MODELS[:2]:
+        try:
+            r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                              json=body, timeout=60, headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]})
+        except requests.RequestException:
+            continue
+        if r.status_code == 200:
+            out = json.loads("".join(x.get("text", "") for x in r.json()["candidates"][0]["content"]["parts"]))
+            if not out.get("ok"):
+                print(f"    clip rejected: {out.get('reason', '')[:120]}")
+            return bool(out.get("ok"))
+        print(f"    clip check {model}: {r.status_code}")
+    CHECKS["down"] = True
+    print("    clip check unavailable: using product photos only for the rest of this run")
+    return False
 
 
 def gather(product_key: str, data: dict, folder: Path, used: set[str]) -> tuple[list[Path], Path | None, list[dict]]:
@@ -115,14 +134,14 @@ def gather(product_key: str, data: dict, folder: Path, used: set[str]) -> tuple[
     clips, credits = [], []
     queries = data["footage_queries"][:5] + random.sample(p["footage"], k=3) + random.sample(SAFE_QUERIES, k=4)
     for q in queries:
-        if len(clips) >= 5:
+        if len(clips) >= 5 or CHECKS["down"] or CHECKS["left"] <= 0:
             break
         try:
             found = [c for c in footage._search(q) if c["id"] not in used and 3 <= c["duration"] <= 60]
         except Exception as e:  # noqa: BLE001
             print(f"    clip search failed for {q!r}: {e}")
             continue
-        for c in found[:3]:
+        for c in found[:2]:
             path = folder / f"clip_{len(clips)}.mp4"
             try:
                 footage._download(c["link"], path)
@@ -164,6 +183,7 @@ def make_one(n: int, product_key: str, angle: str, h: dict) -> dict:
     audio = folder / "voice.mp3"
     words = make_voiceover(data["script"], audio)
     used = set(h["used_clip_ids"])
+    CHECKS["left"] = 12
     media, end_img, credits = gather(product_key, data, folder, used)
     video = folder / "video.mp4"
     secs = render(media, end_img, audio, words, data, p, video)

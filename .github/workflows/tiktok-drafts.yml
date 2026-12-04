@@ -31,7 +31,7 @@ permissions:
   issues: write
 
 concurrency:
-  group: tiktok-drafts
+  group: tiktok-drafts-${{ github.event_name == 'push' && github.sha || 'daily' }}
   cancel-in-progress: false
 
 jobs:

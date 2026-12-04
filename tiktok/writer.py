@@ -3,7 +3,7 @@ import json
 import random
 import re
 
-from shorts.script import gemini_json
+from shorts.script import _gemini_schema, gemini_json  # noqa: F401 (_gemini_schema used by main)
 
 from . import brand
 
