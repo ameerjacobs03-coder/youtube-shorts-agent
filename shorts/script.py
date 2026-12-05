@@ -191,7 +191,24 @@ def revise_script(s: dict, problems: list[str]) -> dict:
     return data
 
 
-def write_script(recent_topics: list[str], winners: list[str] | None = None) -> dict:
+def _same(a: str, b: str) -> bool:
+    import difflib
+    a, b = a.lower().strip(), b.lower().strip()
+    return bool(a) and bool(b) and difflib.SequenceMatcher(None, a, b).ratio() > 0.8
+
+
+def write_script(recent_topics: list[str], winners: list[str] | None = None, old_titles: list[str] | None = None) -> dict:
+    """Writes a Short, retrying when the title copies an earlier one (a best seller got re-posted on 5 Dec)."""
+    taken = list(old_titles or []) + list(winners or []) + list(recent_topics)
+    for _ in range(3):
+        data = _write_script_once(recent_topics, winners)
+        if not any(_same(data.get("title", ""), t) or _same(data.get("topic", ""), t) for t in taken):
+            return data
+        print(f"    '{data.get('title')}' repeats an earlier Short, writing another")
+    return data
+
+
+def _write_script_once(recent_topics: list[str], winners: list[str] | None = None) -> dict:
     niche = config.NICHES[config.NICHE]
     avoid = "\n".join(f"- {t}" for t in recent_topics[-150:]) or "- (none yet)"
     best = ""

@@ -134,7 +134,8 @@ def run(upload_video: bool = True, history: dict | None = None, niche: str | Non
         s = series.write_part(series_state)
     else:
         s = write_script([v["topic"] for v in history["videos"] if v.get("topic")],  # all categories, so no repeats across them
-                         stats.winners(niche))
+                         stats.winners(niche),
+                         [v["title"] for v in history["videos"] if v.get("title")])
     print(f"    Topic: {s['topic']}\n    Title: {s['title']}")
     if not story:
         problems = fact_check(s)
