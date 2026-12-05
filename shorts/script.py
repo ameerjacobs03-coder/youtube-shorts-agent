@@ -6,6 +6,7 @@ free tier (GEMINI_API_KEY from https://aistudio.google.com/apikey).
 import json
 import os
 import random
+import re
 import time
 
 import requests
@@ -199,7 +200,7 @@ def _same(a: str, b: str) -> bool:
 
 def write_script(recent_topics: list[str], winners: list[str] | None = None, old_titles: list[str] | None = None) -> dict:
     """Writes a Short, retrying when the title copies an earlier one (a best seller got re-posted on 5 Dec)."""
-    taken = list(old_titles or []) + list(winners or []) + list(recent_topics)
+    taken = list(old_titles or []) + [re.sub(r" \(\d+ views\)$", "", w) for w in winners or []] + list(recent_topics)
     for _ in range(3):
         data = _write_script_once(recent_topics, winners)
         if not any(_same(data.get("title", ""), t) or _same(data.get("topic", ""), t) for t in taken):
