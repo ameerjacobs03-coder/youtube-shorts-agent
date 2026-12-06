@@ -21,10 +21,9 @@ NICHE = os.getenv("NICHE", "mix")
 STORIES_PER_DAY = int(os.getenv("STORIES_PER_DAY", "0"))  # AI-picture scary stories: replaced by blocky Shorts (Ameer 2026-12-04)
 PETS_PER_DAY = int(os.getenv("PETS_PER_DAY", "0"))  # pet trial ended 2026-12-04 (Ameer: 2 facts + 2 gaming + 2 blocky)
 BLOCKY_PER_DAY = int(os.getenv("BLOCKY_PER_DAY", "2"))
-# days (UTC date YYYYMMDD) with no blocky Shorts: 3 facts + 3 gaming instead (Ameer 2026-12-06: skip blocky today)
-BLOCKY_OFF_DATES = [d.strip() for d in os.getenv("BLOCKY_OFF_DATES", "20261206").split(",") if d.strip()]
-if datetime.now(timezone.utc).strftime("%Y%m%d") in BLOCKY_OFF_DATES:
-    BLOCKY_PER_DAY = 0  # ready-made blocky story Shorts from the queue (see blocky.py)
+# one-day blocky counts, "YYYYMMDD:N,..." (UTC date). Ameer 2026-12-06: all 4 queued blocky + 1 fact + 1 gaming today
+BLOCKY_DAYS = dict(x.split(":") for x in os.getenv("BLOCKY_DAYS", "20261206:4").split(",") if ":" in x)
+BLOCKY_PER_DAY = int(BLOCKY_DAYS.get(datetime.now(timezone.utc).strftime("%Y%m%d"), BLOCKY_PER_DAY))  # ready-made blocky story Shorts from the queue (see blocky.py)
 BLOCKY_RELEASE = os.getenv("BLOCKY_RELEASE", "blocky-queue")  # GitHub release whose assets are the queue
 # Categories with a Short over 200 views (Studio, 4 Dec; Ameer: lean to those):
 # stats.niche_weights() picks the ones with more views more often.
