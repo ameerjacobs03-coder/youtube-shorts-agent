@@ -3,7 +3,7 @@ name: Post a YouTube Short
 on:
   schedule:
     # Every day at about 05:17 South Africa time (03:17 UTC). One run uploads VIDEOS_PER_RUN (default 6) Shorts:
-    # 2 ready-made blocky stories from the "blocky-queue" release + 2 facts + 2 gaming (Ameer 2026-12-04).
+    # 4 ready-made blocky stories from the "blocky-queue" release + 1 fact + 1 gaming (Ameer 2026-12-06).
     # 6 a day is about the most the free YouTube API quota allows.
     # (minute 47 of the hour before: GitHub often delays or skips jobs set exactly on the hour)
     - cron: "17 3 * * *"   # about 05:17 SAST; uploads are scheduled to go live together at 11:00 SAST

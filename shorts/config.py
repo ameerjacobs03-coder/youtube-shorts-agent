@@ -20,9 +20,9 @@ HISTORY_FILE = DATA_DIR / "history.json"
 NICHE = os.getenv("NICHE", "mix")
 STORIES_PER_DAY = int(os.getenv("STORIES_PER_DAY", "0"))  # AI-picture scary stories: replaced by blocky Shorts (Ameer 2026-12-04)
 PETS_PER_DAY = int(os.getenv("PETS_PER_DAY", "0"))  # pet trial ended 2026-12-04 (Ameer: 2 facts + 2 gaming + 2 blocky)
-BLOCKY_PER_DAY = int(os.getenv("BLOCKY_PER_DAY", "2"))
+BLOCKY_PER_DAY = int(os.getenv("BLOCKY_PER_DAY", "4"))  # Ameer 2026-12-06: 4 blocky + 1 fact + 1 gaming a day until he says stop
 # one-day blocky counts, "YYYYMMDD:N,..." (UTC date). Ameer 2026-12-06: all 4 queued blocky + 1 fact + 1 gaming today
-BLOCKY_DAYS = dict(x.split(":") for x in os.getenv("BLOCKY_DAYS", "20261206:4").split(",") if ":" in x)
+BLOCKY_DAYS = dict(x.split(":") for x in os.getenv("BLOCKY_DAYS", "").split(",") if ":" in x)
 BLOCKY_PER_DAY = int(BLOCKY_DAYS.get(datetime.now(timezone.utc).strftime("%Y%m%d"), BLOCKY_PER_DAY))  # ready-made blocky story Shorts from the queue (see blocky.py)
 BLOCKY_RELEASE = os.getenv("BLOCKY_RELEASE", "blocky-queue")  # GitHub release whose assets are the queue
 # Categories with a Short over 200 views (Studio, 4 Dec; Ameer: lean to those):
