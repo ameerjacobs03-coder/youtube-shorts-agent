@@ -4,6 +4,7 @@ You can also override most of them with environment variables (handy in
 GitHub Actions) without editing this file.
 """
 import os
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -19,7 +20,11 @@ HISTORY_FILE = DATA_DIR / "history.json"
 NICHE = os.getenv("NICHE", "mix")
 STORIES_PER_DAY = int(os.getenv("STORIES_PER_DAY", "0"))  # AI-picture scary stories: replaced by blocky Shorts (Ameer 2026-12-04)
 PETS_PER_DAY = int(os.getenv("PETS_PER_DAY", "0"))  # pet trial ended 2026-12-04 (Ameer: 2 facts + 2 gaming + 2 blocky)
-BLOCKY_PER_DAY = int(os.getenv("BLOCKY_PER_DAY", "2"))  # ready-made blocky story Shorts from the queue (see blocky.py)
+BLOCKY_PER_DAY = int(os.getenv("BLOCKY_PER_DAY", "2"))
+# days (UTC date YYYYMMDD) with no blocky Shorts: 3 facts + 3 gaming instead (Ameer 2026-12-06: skip blocky today)
+BLOCKY_OFF_DATES = [d.strip() for d in os.getenv("BLOCKY_OFF_DATES", "20261206").split(",") if d.strip()]
+if datetime.now(timezone.utc).strftime("%Y%m%d") in BLOCKY_OFF_DATES:
+    BLOCKY_PER_DAY = 0  # ready-made blocky story Shorts from the queue (see blocky.py)
 BLOCKY_RELEASE = os.getenv("BLOCKY_RELEASE", "blocky-queue")  # GitHub release whose assets are the queue
 # Categories with a Short over 200 views (Studio, 4 Dec; Ameer: lean to those):
 # stats.niche_weights() picks the ones with more views more often.
