@@ -201,15 +201,34 @@ def _same(a: str, b: str) -> bool:
 def write_script(recent_topics: list[str], winners: list[str] | None = None, old_titles: list[str] | None = None) -> dict:
     """Writes a Short, retrying when the title copies an earlier one (a best seller got re-posted on 5 Dec)."""
     taken = list(old_titles or []) + [re.sub(r" \(\d+ views\)$", "", w) for w in winners or []] + list(recent_topics)
+    # the same subject (Nintendo, Pac-Man...) only once a week: Nintendo's age came back 3 times in 5-7 Dec
+    used = {sub for t in recent_topics[-SUBJECT_WINDOW:] if (sub := _subject(t))}
     for _ in range(3):
-        data = _write_script_once(recent_topics, winners)
-        if not any(_same(data.get("title", ""), t) or _same(data.get("topic", ""), t) for t in taken):
+        data = _write_script_once(recent_topics, winners, sorted(used))
+        if any(_same(data.get("title", ""), t) or _same(data.get("topic", ""), t) for t in taken):
+            print(f"    '{data.get('title')}' repeats an earlier Short, writing another")
+        elif _subject(data.get("topic", "")) in used:
+            print(f"    '{data.get('topic')}' is about a subject used this week, writing another")
+        else:
             return data
-        print(f"    '{data.get('title')}' repeats an earlier Short, writing another")
     return data
 
 
-def _write_script_once(recent_topics: list[str], winners: list[str] | None = None) -> dict:
+SUBJECT_WINDOW = 42  # about a week of Shorts
+_GENERIC = {"the", "why", "how", "what", "when", "where", "a", "an", "if", "your", "you", "human", "every", "this"}
+
+
+def _subject(topic: str) -> str:
+    """Main named subject of a topic label: its first capitalised word, e.g. 'Nintendo', 'Pac-Man'."""
+    words = (topic or "").split()
+    if not words or not words[0][:1].isupper() or words[0].lower() in _GENERIC:
+        return ""
+    first = words[0].lower()
+    return " ".join(w.lower() for w in words[:2]) if first in {"grand", "super", "call", "red", "the"} else first
+
+
+def _write_script_once(recent_topics: list[str], winners: list[str] | None = None,
+                       used_subjects: list[str] | None = None) -> dict:
     niche = config.NICHES[config.NICHE]
     avoid = "\n".join(f"- {t}" for t in recent_topics[-150:]) or "- (none yet)"
     best = ""
@@ -220,6 +239,8 @@ def _write_script_once(recent_topics: list[str], winners: list[str] | None = Non
         f"Channel niche: {niche['description']}.\n\n"
         + best +
         f"Topics already covered (do NOT repeat these or close variations):\n{avoid}\n\n"
+        + (f"Subjects already used this week, pick a DIFFERENT subject (not these companies, games, people or "
+           f"things): {', '.join(used_subjects)}\n\n" if used_subjects else "") +
         f"Hook style for this one: {random.choice(HOOK_STYLES)}.\n"
         "Pick a new, genuinely surprising topic about something viewers already know (a famous place, "
         "game, animal, planet, everyday thing) with a twist they don't. Titles that worked best for us: "
