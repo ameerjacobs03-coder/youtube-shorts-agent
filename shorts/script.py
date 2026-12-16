@@ -203,15 +203,18 @@ def write_script(recent_topics: list[str], winners: list[str] | None = None, old
     taken = list(old_titles or []) + [re.sub(r" \(\d+ views\)$", "", w) for w in winners or []] + list(recent_topics)
     # the same subject (Nintendo, Pac-Man...) only once a week: Nintendo's age came back 3 times in 5-7 Dec
     used = {sub for t in recent_topics[-SUBJECT_WINDOW:] if (sub := _subject(t))}
-    for _ in range(3):
-        data = _write_script_once(recent_topics, winners, sorted(used))
+    rejected: list[str] = []
+    for _ in range(4):
+        # tell the writer what it just wrote, or it repeats the same idea (Tetris 3x in a row on 16 Dec)
+        data = _write_script_once(recent_topics + rejected, winners, sorted(used | {_subject(r) for r in rejected} - {""}))
         if any(_same(data.get("title", ""), t) or _same(data.get("topic", ""), t) for t in taken):
             print(f"    '{data.get('title')}' repeats an earlier Short, writing another")
         elif _subject(data.get("topic", "")) in used:
             print(f"    '{data.get('topic')}' is about a subject used this week, writing another")
         else:
             return data
-    return data
+        rejected += [data.get("topic", ""), data.get("title", "")]
+    raise RuntimeError("the writer kept repeating earlier Shorts")
 
 
 SUBJECT_WINDOW = 42  # about a week of Shorts
