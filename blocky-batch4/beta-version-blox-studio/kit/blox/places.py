@@ -614,7 +614,7 @@ def _checker(b, m, x0, x1, y0, y1, s=2.5):
     while y < y1:
         x = x0; j = 0
         while x < x1:
-            b.boxr('floor', m, x, min(x + s, x1), y, min(y + s, y1), -0.6, 0.0, bev=False, rnd=0.0 if (i + j) % 2 else 1.0)
+            b.boxr('floor', m, x, min(x + s, x1), y, min(y + s, y1), -0.6, 0.015, bev=False, rnd=0.0 if (i + j) % 2 else 1.0)
             x += s; j += 1
         y += s; i += 1
 

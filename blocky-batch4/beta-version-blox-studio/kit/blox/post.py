@@ -619,7 +619,7 @@ def _init(d):
     for k, (w, s0, e) in enumerate(words):
         nxt = words[k + 1][1] if k + 1 < len(words) else e + 0.5
         cap.append((re.sub(r"[^\w'$%]", '', w).lower(), s0, min(nxt, s0 + 0.9)))
-    G['cap'] = cap
+    G['cap'] = cap; G['cuts'] = {int(round(x['t0'] * FPS)) for x in sp['shots']} - {0}
     G['fonts'] = {}; G['sz'] = None
 
 def _font(size):
@@ -637,7 +637,8 @@ def _finish(im):
     return im.convert('RGBA')
 
 def comp_frame(i, n):
-    d = G['d']; src = os.path.join(d, 'frames', f'{min(i, n - 1):05d}.jpg')
+    k = i - 1 if i in G['cuts'] else min(i, n - 1)  # the first frame after a cut renders as a blurred stray: hold the one before
+    d = G['d']; src = os.path.join(d, 'frames', f'{k:05d}.jpg')
     if not os.path.exists(src):  # hold the nearest rendered frame
         k = next((k for k in list(range(i, -1, -1)) + list(range(i + 1, n)) if os.path.exists(os.path.join(d, 'frames', f'{k:05d}.jpg'))), None)
         src = os.path.join(d, 'frames', f'{k:05d}.jpg')
