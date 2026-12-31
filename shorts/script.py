@@ -93,7 +93,14 @@ clearly FALSE, a well-known myth stated as fact, or a made-up number/name/date. 
 simplifications normal for a 40-second video, rounded numbers, the commonly accepted scientific \
 view, debated details that the script doesn't overstate, or wording/precision nitpicks. A legend \
 is fine if told as a legend; a theory if called a theory. If nothing is clearly false, return an \
-empty list. Be honest and practical: most well-known facts are fine."""
+empty list. Be honest and practical: most well-known facts are fine.
+
+BE STRICT WITH THE TITLE (Ameer had to delete Shorts for this, Dec 2026): read the title literally, \
+as a viewer would, and flag it if it is false or overstated even when the script is accurate. \
+Examples that must be flagged: "You stop blinking at screens" (you blink less, not never), \
+"You can beat Mario 64 without moving" (the real challenge is without pressing A), \
+"You have been drawing with gemstones" (graphite is not a gemstone). Absolute words like \
+never/always/stop/every/only/without in a title need the fact to be literally true."""
 
 
 
